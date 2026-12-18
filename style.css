@@ -331,12 +331,15 @@ main{padding:16px clamp(12px,3vw,34px) 36px}
 @media(max-width:600px){header{padding:15px 13px}header:before{font-size:24px}header>div{min-width:0}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}nav button{font-size:11px;padding:9px 7px}.stats-grid{padding:10px;gap:7px}.stat-card{padding:11px}.stat-card strong{font-size:23px}.map-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.map-toolbar button{width:100%}.map-toolbar .map-reset{margin:0}.map-control-status{grid-column:1/-1;margin:0;padding:4px 2px}.map-toolbar #resetMap{grid-column:1/-1}#mapSection{padding:9px;border-radius:13px}#map{height:56vh;min-height:330px}.advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.advanced-filters button{grid-column:1/-1}.directory-tabs button{flex:1}#list{grid-template-columns:1fr}.property-card-actions button{flex:1}.details-actions{display:grid;grid-template-columns:1fr 1fr}.details-actions button{font-size:11px;padding:9px 7px}}
 
 
-/* Compact KCC clusters sized to stay close to the existing small property pins. */
-.kcc-marker-cluster{background:rgba(176,0,255,.20);border:1px solid rgba(220,160,255,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(176,0,255,.12),0 0 9px rgba(176,0,255,.42),0 2px 7px rgba(0,0,0,.6)}
-.kcc-marker-cluster span{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#3b174b,#100b16 78%);color:#fff;font-size:10px;font-weight:900;letter-spacing:0;text-shadow:0 1px 3px #000}
-.kcc-marker-cluster:hover{filter:brightness(1.15)}
+/* KCC numbered property clusters */
+.kcc-marker-cluster{background:rgba(176,0,255,.22);border:1px solid rgba(220,160,255,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px rgba(176,0,255,.16),0 0 22px rgba(176,0,255,.72),0 5px 16px rgba(0,0,0,.65)}
+.kcc-marker-cluster span{width:calc(100% - 8px);height:calc(100% - 8px);display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#3b174b,#100b16 78%);border:1px solid #d7a0f4;color:#fff;font-size:14px;font-weight:900;letter-spacing:.2px;text-shadow:0 1px 4px #000;box-shadow:inset 0 0 12px rgba(176,0,255,.35)}
+.kcc-marker-cluster:hover{filter:brightness(1.2)}
 
-/* Editable map labels */
+
+/* Smaller property pins and editable map labels */
+.kcc-marker-cluster{box-shadow:0 0 0 3px rgba(176,0,255,.12),0 0 13px rgba(176,0,255,.55),0 3px 10px rgba(0,0,0,.6)}
+.kcc-marker-cluster span{font-size:12px;box-shadow:inset 0 0 7px rgba(176,0,255,.28)}
 .custom-map-label span{padding:3px 6px;border-radius:5px;line-height:1.2;max-width:240px;white-space:normal}
 .editor-mode .custom-map-label{cursor:move}
 .editor-mode .custom-map-label span{outline:1px dashed rgba(210,150,255,.45);outline-offset:2px}
@@ -355,7 +358,3 @@ main{padding:16px clamp(12px,3vw,34px) 36px}
 /* Admin editing controls are hidden until the current session is authenticated. */
 body:not(.editor-mode) .admin-only{display:none!important;}
 .kcc-legend-control a{font-size:8px!important;letter-spacing:-.35px!important;font-weight:800!important;white-space:nowrap!important;}
-
-/* Individual property pins retain the existing small colored-dot appearance. */
-.kcc-property-marker{background:transparent!important;border:0!important}
-.kcc-property-marker span{display:block;border:1px solid;border-radius:50%;box-sizing:border-box;box-shadow:0 0 5px currentColor,0 1px 3px #000b}
