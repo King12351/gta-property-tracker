@@ -371,3 +371,8 @@ body:not(.editor-mode) .admin-only{display:none!important;}
 .kcc-map-filter-button:hover{background:#2b1837;border-color:#d77aff;color:#fff}
 .kcc-map-filter-button.active{background:linear-gradient(135deg,#421052,#25102e);border-color:#b000ff;color:#fff;box-shadow:0 0 12px #b000ff55,0 3px 12px #000b}
 @media(max-width:600px){.kcc-map-filter-control{gap:5px}.kcc-map-filter-button{width:34px;height:34px}}
+
+/* Strong, clear on/off states for map layer icons */
+.kcc-map-filter-button{background:#17121e!important;color:#82748d!important;border:1px solid #493653!important;opacity:.72}
+.kcc-map-filter-button.active{background:linear-gradient(135deg,#6d168d,#321044)!important;border:1px solid #e0a1ff!important;color:#fff!important;opacity:1;box-shadow:0 0 0 1px #b000ff66,0 0 16px #b000ff99,0 3px 12px #000b!important}
+.kcc-map-filter-button.active svg{filter:drop-shadow(0 0 4px #e6b5ff)}
