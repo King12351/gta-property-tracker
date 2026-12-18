@@ -150,7 +150,7 @@ function renderMarkerClusters(){
    (type.includes("business")&&visibleTypes.has("business"))||
    ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
  });
- const groups=[],threshold=20;
+ const groups=[],threshold=map.getZoom()>=5?0:20;
  visible.forEach(marker=>{
   const point=map.latLngToLayerPoint(marker.getLatLng());
   let group=groups.find(g=>{const center=g.points.reduce((sum,p)=>sum.add(p.point),L.point(0,0)).divideBy(g.points.length);return center.distanceTo(point)<threshold;});
