@@ -15,7 +15,6 @@
     <button id="logout" style="display:none">Logout</button>
     <button id="labelMode" disabled>Add Map Label</button>
     <button id="moveMode" disabled>Move Marker</button>
-    <button id="legendButton">Marker Legend</button>
   </nav>
 </header>
 <p id="connection">Connecting to cloud storage…</p>
@@ -78,7 +77,7 @@
   </form>
 </dialog>
 <dialog id="legendDialog">
-  <div class="legend-head"><h2>Marker Color Legend</h2><button type="button" id="closeLegend">Close</button></div>
+  <div class="legend-head"><h2>Marker Color Legend</h2><button type="button" id="closeLegend" aria-label="Close legend">×</button></div>
   <p class="legend-help">Descriptions explain what each marker color means.</p><div id="legendRows"></div>
   <form id="legendForm"><h3 id="legendFormTitle">Add legend item</h3><input id="legendId" type="hidden">
     <label>Color<select id="legendColor"><option value="#ef5350">Red</option><option value="#ff8a00">Orange</option><option value="#e7b644">Yellow</option><option value="#48bd70">Green</option><option value="#00bcd4">Cyan</option><option value="#3988ff">Blue</option><option value="#9b59ff">Purple</option><option value="#ff55aa">Pink</option><option value="#ffffff">White</option><option value="#888888">Gray</option></select></label>
