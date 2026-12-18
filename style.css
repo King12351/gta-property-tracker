@@ -354,3 +354,7 @@ main{padding:16px clamp(12px,3vw,34px) 36px}
 .kcc-legend-control{display:block!important;margin-top:7px!important;clear:both!important;border:0!important;background:transparent!important;box-shadow:none!important;}
 .kcc-legend-control a{display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;box-sizing:border-box!important;padding:0!important;border:1px solid #b000ff!important;border-radius:8px!important;background:#17121e!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;text-decoration:none!important;cursor:pointer!important;box-shadow:0 3px 12px #000b!important;}
 .kcc-legend-control a:hover{background:#2b1837!important;color:#fff!important;border-color:#d77aff!important;}
+
+/* Admin editing controls are hidden until the current session is authenticated. */
+body:not(.editor-mode) .admin-only{display:none!important;}
+.kcc-legend-control a{font-size:8px!important;letter-spacing:-.35px!important;font-weight:800!important;white-space:nowrap!important;}
