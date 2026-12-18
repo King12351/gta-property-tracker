@@ -4,10 +4,11 @@ const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
 let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
-let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false;
+let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[];
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
+function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / unavailable"},{id:"orange",color:"#ff8a00",description:"Needs review"},{id:"yellow",color:"#e7b644",description:"Pending"},{id:"green",color:"#48bd70",description:"Available"},{id:"cyan",color:"#00bcd4",description:"MLO"},{id:"blue",color:"#3988ff",description:"Business"},{id:"purple",color:"#9b59ff",description:"Reserved"},{id:"pink",color:"#ff55aa",description:"Special location"},{id:"white",color:"#ffffff",description:"Unclassified"},{id:"gray",color:"#888888",description:"Unknown"}];}
 async function init(){
  try{map=L.map("map").setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,attribution:"Map tiles"}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
@@ -26,6 +27,7 @@ async function init(){
  byId("cancelLogin").onclick=()=>{byId("adminDialog").close();if(adminRoute)window.location.href="../";};
  byId("cancel").onclick=()=>byId("propertyDialog").close();
  byId("form").onsubmit=saveProperty;byId("delete").onclick=deleteProperty;
+ byId("legendButton").onclick=openLegend;byId("closeLegend").onclick=()=>byId("legendDialog").close();byId("legendForm").onsubmit=saveLegendItem;byId("resetLegendForm").onclick=resetLegendForm;
  render();updateControls();if(adminRoute&&!isEditor)byId("adminDialog").showModal();await loadCloud();
 }
 function refreshModes(){
@@ -43,15 +45,20 @@ function login(e){e.preventDefault();if(byId("adminPassword").value!==ADMIN_PASS
 function logout(){sessionStorage.removeItem(ADMIN_KEY);isEditor=false;labelMode=false;moveMode=false;moveProperty=null;if(adminRoute){window.location.href="../";return;}updateControls();render();}
 async function loadCloud(){
  if(!db){byId("connection").textContent="Cloud library unavailable; map is view-only.";return;}
- try{const p=await db.from("properties").select("*").order("name");const l=await db.from("map_labels").select("*");if(p.error||l.error)throw p.error||l.error;properties=p.data||[];labels=l.data||[];cloudReady=true;byId("connection").textContent="Connected — shared property data loaded.";render();}
+ try{const p=await db.from("properties").select("*").order("name");const l=await db.from("map_labels").select("*");if(p.error||l.error)throw p.error||l.error;properties=p.data||[];labels=l.data||[];const legend=await db.from("map_legend").select("*").order("color");legendItems=legend.error?defaultLegend():legend.data||defaultLegend();cloudReady=true;byId("connection").textContent="Connected — shared property data loaded.";render();}
  catch(err){cloudReady=false;byId("connection").textContent="Cloud connection error: "+(err.message||String(err));console.error(err);render();}updateControls();
 }
+function openLegend(){renderLegend();byId("legendDialog").showModal();}
+function renderLegend(){let host=byId("legendRows");host.innerHTML="";legendItems.forEach(item=>{let row=document.createElement("div");row.className="legend-row";row.innerHTML='<span class="legend-swatch" style="background:'+esc(item.color)+'"></span><span class="legend-description">'+esc(item.description)+'</span>'+(isEditor?'<button type="button" class="legend-edit">Edit</button><button type="button" class="legend-delete">×</button>':"");if(isEditor){row.querySelector(".legend-edit").onclick=()=>{byId("legendId").value=item.id;byId("legendColor").value=item.color;byId("legendDescription").value=item.description;byId("legendFormTitle").textContent="Edit legend item";};row.querySelector(".legend-delete").onclick=()=>deleteLegendItem(item.id);}host.appendChild(row);});byId("legendForm").style.display=isEditor?"block":"none";}
+function resetLegendForm(){byId("legendForm").reset();byId("legendId").value="";byId("legendFormTitle").textContent="Add legend item";}
+async function saveLegendItem(e){e.preventDefault();if(!isEditor)return;let id=byId("legendId").value||"legend-"+Date.now(),item={id,color:byId("legendColor").value,description:byId("legendDescription").value.trim()};let r=await db.from("map_legend").upsert(item);if(r.error){byId("legendNotice").textContent="Save failed: "+r.error.message;return;}const ix=legendItems.findIndex(x=>x.id===id);if(ix>=0)legendItems[ix]=item;else legendItems.push(item);resetLegendForm();renderLegend();byId("legendNotice").textContent="Legend saved."}
+async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend entry?"))return;let r=await db.from("map_legend").delete().eq("id",id);if(r.error){byId("legendNotice").textContent=r.error.message;return;}legendItems=legendItems.filter(x=>x.id!==id);renderLegend();}
 function render(){
  if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");list.innerHTML="";
  properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter)).forEach(p=>{
   let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+" · Activity: "+esc(p.activity_status||"unknown")+"</small>";div.onclick=()=>openProperty(p);list.appendChild(div);
   if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
-   marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned"),{direction:"top",offset:[0,-8],sticky:true});
+   let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
    marker.bindPopup("<b>"+esc(p.name)+"</b><br>Activity: "+esc(p.activity_status||"unknown")+"<br>"+esc(p.owner||"Unassigned"));
    marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else openProperty(p);});markers.push(marker);}
  });drawLabels();
@@ -68,7 +75,7 @@ async function moveSelectedProperty(point){
 }
 function openProperty(p,point){
  if(!isEditor){if(p){let details="<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Owner: "+esc(p.owner||"Unassigned")+(p.price?"<br>Price: "+esc(p.price):"")+(p.notes?"<br>"+esc(p.notes):"");L.popup().setLatLng([p.lat,p.lng]).setContent(details).openOn(map);}return;}
- let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("activityStatus").value=p&&p.activity_status?p.activity_status:"unknown";byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
+ let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("activityStatus").value=p&&p.activity_status?p.activity_status:"unknown";if(p&&!Array.from(byId("type").options).some(o=>o.value===p.type)){let opt=document.createElement("option");opt.value=p.type;opt.textContent=p.type;byId("type").appendChild(opt);} byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
 }
 async function saveProperty(e){
  e.preventDefault();if(!isEditor)return;let id=byId("id").value,d=byId("propertyDialog"),color=byId("markerColor").value,obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
