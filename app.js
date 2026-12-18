@@ -4,7 +4,7 @@ const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
 let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
-let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1;
+let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["House","Business","MLO"]),labelsVisible=true,detailProperty=null;
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
@@ -19,6 +19,11 @@ async function init(){
   openProperty(null,e.latlng);
  });
  byId("search").oninput=()=>{currentPage=1;render();};byId("status").onchange=()=>{currentPage=1;render();};
+ ["showHouses","showBusinesses","showMlo"].forEach((id,i)=>{const types=["House","Business","MLO"];byId(id).onclick=()=>{const t=types[i];visibleTypes.has(t)?visibleTypes.delete(t):visibleTypes.add(t);byId(id).classList.toggle("active",visibleTypes.has(t));applyMapFilters();};});
+ byId("showLabels").onclick=()=>{labelsVisible=!labelsVisible;byId("showLabels").classList.toggle("active",labelsVisible);applyMapFilters();};
+ byId("resetMap").onclick=()=>map.setView([0,0],2);
+ byId("closeDetails").onclick=()=>byId("detailsDialog").close();byId("closeDetailsBottom").onclick=()=>byId("detailsDialog").close();
+ byId("editDetail").onclick=()=>{if(detailProperty&&isEditor){byId("detailsDialog").close();openProperty(detailProperty);}};
  byId("admin").onclick=()=>{if(isEditor){logout();return;}if(adminRoute)byId("adminDialog").showModal();else window.location.href="admin/";};
  byId("logout").onclick=logout;
  byId("labelMode").onclick=()=>{if(!isEditor)return;labelMode=!labelMode;moveMode=false;moveProperty=null;refreshModes();};
@@ -56,26 +61,31 @@ async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend e
 function render(){
  if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");
  const filtered=properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter));
+ const counts={total:properties.length,owned:0,available:0,pending:0,business:0};
+ properties.forEach(p=>{if(counts[p.status]!=null)counts[p.status]++;if(String(p.type).toLowerCase()==="business")counts.business++;});
+ byId("statTotal").textContent=counts.total;byId("statOwned").textContent=counts.owned;byId("statAvailable").textContent=counts.available;byId("statPending").textContent=counts.pending;byId("statBusiness").textContent=counts.business;
  const pageSize=10,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
- const pageItems=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
- list.innerHTML="";
- pageItems.forEach(p=>{
-  let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+" · Activity: "+esc(p.activity_status||"unknown")+"</small>";div.onclick=()=>openProperty(p);list.appendChild(div);
- });
+ const pageItems=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);list.innerHTML="";
+ pageItems.forEach(p=>{let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+" · Activity: "+esc(p.activity_status||"unknown")+"</small>";div.onclick=()=>showDetails(p);list.appendChild(div);});
  const pagination=byId("pagination");pagination.innerHTML="";
  if(filtered.length){const summary=document.createElement("span");summary.className="page-summary";summary.textContent="Showing "+((currentPage-1)*pageSize+1)+"–"+Math.min(currentPage*pageSize,filtered.length)+" of "+filtered.length;pagination.appendChild(summary);}
  const controls=document.createElement("div");controls.className="page-controls";
- const addPageButton=(label,page,disabled,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("current-page");b.onclick=()=>{currentPage=page;render();};controls.appendChild(b);};
- addPageButton("Previous",currentPage-1,currentPage===1);
- for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);
- addPageButton("Next",currentPage+1,currentPage===totalPages);
- pagination.appendChild(controls);
- properties.forEach(p=>{
-  if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
-   let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
-   marker.bindPopup("<b>"+esc(p.name)+"</b><br>Activity: "+esc(p.activity_status||"unknown")+"<br>"+esc(p.owner||"Unassigned"));
-   marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else openProperty(p);});markers.push(marker);}
- });drawLabels();
+ const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
+ addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
+ properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
+ let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
+ marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=p.type;markers.push(marker);}});
+ drawLabels();applyMapFilters();
+}
+function showDetails(p){
+ if(!p)return;detailProperty=p;byId("detailName").textContent=p.name||"Unnamed property";byId("detailType").textContent=p.type||"—";
+ byId("detailStatus").textContent=p.status||"—";byId("detailOwner").textContent=p.owner||"Unassigned";byId("detailPrice").textContent=p.price||"Not listed";
+ byId("detailActivity").textContent=p.activity_status||"Unknown";byId("detailUpdated").textContent=p.updated_at?new Date(p.updated_at).toLocaleString():"Not recorded";
+ byId("detailNotes").textContent=p.notes||"No notes added.";byId("editDetail").style.display=isEditor?"inline-block":"none";byId("detailsDialog").showModal();
+}
+function applyMapFilters(){
+ markers.forEach(m=>{const show=visibleTypes.has(m._propertyType);if(show&&!map.hasLayer(m))m.addTo(map);else if(!show&&map.hasLayer(m))map.removeLayer(m);});
+ labelMarkers.forEach(m=>{if(labelsVisible&&!map.hasLayer(m))m.addTo(map);else if(!labelsVisible&&map.hasLayer(m))map.removeLayer(m);});
 }
 function drawLabels(){
  if(!map)return;labelMarkers.forEach(m=>map.removeLayer(m));labelMarkers=[];
