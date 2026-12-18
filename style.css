@@ -419,3 +419,27 @@ body:not(.editor-mode) .admin-only{display:none!important;}
 .kcc-map-filter-button:not(.active) svg{opacity:.55!important}
 .kcc-map-filter-button.active{background:#17121e!important;border:1px solid #b000ff!important;color:#fff!important;opacity:1!important;filter:none!important;box-shadow:0 0 10px #b000ff55,0 3px 12px #000b!important}
 @media(max-width:600px){.kcc-map-filter-button{height:34px!important;min-height:34px!important;padding:0 6px!important;gap:4px!important}.kcc-map-filter-button .filter-name{font-size:8px!important}}
+
+
+/* Desktop layout refinement: centered narrower map and compact 20-item directory */
+@media(min-width:821px){
+ main{padding-left:24px!important;padding-right:24px!important}
+ .map-layout{width:92%;max-width:1480px;margin-left:auto!important;margin-right:auto!important}
+ #mapSection{width:100%;margin-left:auto;margin-right:auto}
+ #propertyDirectory{width:92%;max-width:1480px;margin:14px auto 0!important;padding:18px!important}
+ .directory-heading{align-items:center!important;margin-bottom:10px!important;gap:12px!important}
+ .directory-heading h2{font-size:19px!important;letter-spacing:.35px!important;margin:0!important}
+ .directory-subtitle{font-size:11px!important;margin-top:3px!important}
+ .directory-tabs{gap:6px!important;margin:2px 0 10px!important;padding-bottom:8px!important}
+ .directory-tabs button{padding:6px 11px!important;font-size:11px!important;border-radius:7px!important}
+ #list{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important}
+ #list .property-card{grid-template-columns:64px minmax(0,1fr)!important;gap:8px!important;min-height:88px!important;padding:8px!important}
+ .property-thumb{width:64px!important;height:70px!important;border-radius:7px!important}
+ .property-card-title b{font-size:11px!important;line-height:1.25!important}
+ .property-card small{font-size:10px!important;line-height:1.35!important}
+ .favorite-toggle{font-size:16px!important;padding:0 3px!important}
+ .property-card-actions{gap:4px!important;padding-top:5px!important}
+ .property-card-actions button{padding:4px 6px!important;font-size:9px!important}
+ .pagination{margin-top:10px!important;padding-top:8px!important}
+}
+@media(min-width:821px) and (max-width:1150px){#list{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
