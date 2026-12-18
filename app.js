@@ -49,10 +49,10 @@ async function loadCloud(){
 function render(){
  if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");list.innerHTML="";
  properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter)).forEach(p=>{
-  let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+"</small>";div.onclick=()=>openProperty(p);list.appendChild(div);
+  let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+" · Activity: "+esc(p.activity_status||"unknown")+"</small>";div.onclick=()=>openProperty(p);list.appendChild(div);
   if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
-   marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Owner: "+esc(p.owner||"Unassigned"),{direction:"top",offset:[0,-8],sticky:true});
-   marker.bindPopup("<b>"+esc(p.name)+"</b><br>"+esc(p.owner||"Unassigned"));
+   marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned"),{direction:"top",offset:[0,-8],sticky:true});
+   marker.bindPopup("<b>"+esc(p.name)+"</b><br>Activity: "+esc(p.activity_status||"unknown")+"<br>"+esc(p.owner||"Unassigned"));
    marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else openProperty(p);});markers.push(marker);}
  });drawLabels();
 }
@@ -68,10 +68,10 @@ async function moveSelectedProperty(point){
 }
 function openProperty(p,point){
  if(!isEditor){if(p){let details="<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Owner: "+esc(p.owner||"Unassigned")+(p.price?"<br>Price: "+esc(p.price):"")+(p.notes?"<br>"+esc(p.notes):"");L.popup().setLatLng([p.lat,p.lng]).setContent(details).openOn(map);}return;}
- let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
+ let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("activityStatus").value=p&&p.activity_status?p.activity_status:"unknown";byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
 }
 async function saveProperty(e){
- e.preventDefault();if(!isEditor)return;let id=byId("id").value,d=byId("propertyDialog"),color=byId("markerColor").value,obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
+ e.preventDefault();if(!isEditor)return;let id=byId("id").value,d=byId("propertyDialog"),color=byId("markerColor").value,obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
  let r=await db.from("properties").upsert(obj);if(r.error){alert("Save failed: "+r.error.message);return;}d.close();loadCloud();
 }
 async function deleteProperty(){let id=byId("id").value;if(isEditor&&id&&confirm("Delete property?")){let r=await db.from("properties").delete().eq("id",id);if(r.error)alert(r.error.message);else{byId("propertyDialog").close();loadCloud();}}}
