@@ -14,7 +14,7 @@ async function init(){
  try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
  map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
- const legendControl=L.control({position:"topleft"});legendControl.onAdd=()=>{const wrap=L.DomUtil.create("div","leaflet-bar kcc-legend-control");const button=L.DomUtil.create("button","",wrap);button.type="button";button.id="legendButton";button.title="Open marker legend";button.setAttribute("aria-label","Open marker legend");button.textContent="Legend";L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,"click",openLegend);return wrap;};legendControl.addTo(map);
+ const legendControl=L.control({position:"topleft"});legendControl.onAdd=()=>{const wrap=L.DomUtil.create("div","leaflet-bar kcc-legend-control");const button=L.DomUtil.create("a","",wrap);button.href="#";button.id="legendButton";button.title="Open marker legend";button.setAttribute("role","button");button.setAttribute("aria-label","Open marker legend");button.textContent="Legend";L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,"click",e=>{L.DomEvent.preventDefault(e);openLegend();});return wrap;};legendControl.addTo(map);
  map.on("click",e=>{
   if(!isEditor)return;
   if(moveMode&&moveProperty){moveSelectedProperty(e.latlng);return;}
