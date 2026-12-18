@@ -24,6 +24,7 @@ async function init(){
  ["search","typeFilter","activityFilter"].forEach(id=>{const el=byId(id);if(el){el.addEventListener("input",()=>{currentPage=1;render();});el.addEventListener("change",()=>{currentPage=1;render();});}});
  byId("allPropertiesTab").onclick=()=>{showFavorites=false;updateDirectoryTabs();currentPage=1;render();};
  byId("favoritesTab").onclick=()=>{showFavorites=true;updateDirectoryTabs();currentPage=1;render();};
+ byId("clearFilters").onclick=()=>{byId("search").value="";byId("typeFilter").value="all";byId("activityFilter").value="all";showFavorites=false;updateDirectoryTabs();currentPage=1;render();};
  updateDirectoryTabs();
  const typeButtons={showHouses:"house",showBusinesses:"business",showMlo:"mlo"};
  Object.entries(typeButtons).forEach(([id,type])=>{const button=byId(id);button.addEventListener("click",()=>{if(visibleTypes.has(type))visibleTypes.delete(type);else visibleTypes.add(type);button.classList.toggle("active",visibleTypes.has(type));applyMapFilters();});});
