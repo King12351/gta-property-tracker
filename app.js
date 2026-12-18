@@ -21,7 +21,7 @@ async function init(){
  ["search","status","typeFilter","activityFilter","sortFilter"].forEach(id=>{const el=byId(id);if(el){el.addEventListener("input",()=>{currentPage=1;render();});el.addEventListener("change",()=>{currentPage=1;render();});}});
  byId("allPropertiesTab").onclick=()=>{showFavorites=false;updateDirectoryTabs();currentPage=1;render();};
  byId("favoritesTab").onclick=()=>{showFavorites=true;updateDirectoryTabs();currentPage=1;render();};
- byId("clearFilters").onclick=()=>{["search","status","typeFilter","activityFilter","sortFilter"].forEach(id=>{const el=byId(id);if(el)el.value=id==="status"||id==="typeFilter"||id==="activityFilter"?"all":"name";});currentPage=1;render();};
+ byId("clearFilters").onclick=()=>{["search","status","typeFilter","activityFilter","sortFilter"].forEach(id=>{const el=byId(id);if(el)el.value=id==="status"||id==="typeFilter"||id==="activityFilter"?"all":"name";});currentPage=1;render();};updateDirectoryTabs();
  const typeButtons={showHouses:"house",showBusinesses:"business",showMlo:"mlo"};
  Object.entries(typeButtons).forEach(([id,type])=>{const button=byId(id);button.addEventListener("click",()=>{if(visibleTypes.has(type))visibleTypes.delete(type);else visibleTypes.add(type);button.classList.toggle("active",visibleTypes.has(type));applyMapFilters();});});
  byId("showLabels").addEventListener("click",()=>{labelsVisible=!labelsVisible;byId("showLabels").classList.toggle("active",labelsVisible);applyMapFilters();});
@@ -67,7 +67,7 @@ async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend e
 function render(){
  if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");
  const filtered=properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter));
- const counts={total:properties.length,owned:0,available:0,pending:0,business:0};
+ byId("favoriteCount").textContent=favorites.size?"("+favorites.size+")":"";const counts={total:properties.length,owned:0,available:0,pending:0,business:0};
  properties.forEach(p=>{if(counts[p.status]!=null)counts[p.status]++;if(String(p.type).toLowerCase()==="business")counts.business++;});
  byId("statTotal").textContent=counts.total;byId("statOwned").textContent=counts.owned;byId("statAvailable").textContent=counts.available;byId("statPending").textContent=counts.pending;byId("statBusiness").textContent=counts.business;
  const pageSize=10,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
