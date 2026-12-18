@@ -4,7 +4,7 @@ const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
 let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
-let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["House","Business","MLO"]),labelsVisible=true,detailProperty=null;
+let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["house","business","mlo"]),labelsVisible=true,detailProperty=null;
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
@@ -74,7 +74,7 @@ function render(){
  const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
  properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
- let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
+ let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip((p.screenshot_url?'<img src="'+esc(p.screenshot_url)+'" alt="Property screenshot" style="display:block;width:170px;max-height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px">':"")+"<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
  marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();markers.push(marker);}});
  drawLabels();applyMapFilters();
 }
@@ -82,7 +82,7 @@ function showDetails(p){
  if(!p)return;detailProperty=p;byId("detailName").textContent=p.name||"Unnamed property";byId("detailType").textContent=p.type||"—";
  byId("detailStatus").textContent=p.status||"—";byId("detailOwner").textContent=p.owner||"Unassigned";byId("detailPrice").textContent=p.price||"Not listed";
  byId("detailActivity").textContent=p.activity_status||"Unknown";byId("detailUpdated").textContent=p.updated_at?new Date(p.updated_at).toLocaleString():"Not recorded";
- byId("detailNotes").textContent=p.notes||"No notes added.";byId("editDetail").style.display=isEditor?"inline-block":"none";byId("detailsDialog").showModal();
+ byId("detailNotes").textContent=p.notes||"No notes added.";const detailImage=byId("detailScreenshot");detailImage.src=p.screenshot_url||"";detailImage.style.display=p.screenshot_url?"block":"none";byId("editDetail").style.display=isEditor?"inline-block":"none";byId("detailsDialog").showModal();
 }
 function applyMapFilters(){
  if(!map)return;
@@ -114,10 +114,24 @@ async function moveSelectedProperty(point){
 }
 function openProperty(p,point){
  if(!isEditor){if(p){let details="<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Owner: "+esc(p.owner||"Unassigned")+(p.price?"<br>Price: "+esc(p.price):"")+(p.notes?"<br>"+esc(p.notes):"");L.popup().setLatLng([p.lat,p.lng]).setContent(details).openOn(map);}return;}
- let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("activityStatus").value=p&&p.activity_status?p.activity_status:"unknown";if(p&&!Array.from(byId("type").options).some(o=>o.value===p.type)){let opt=document.createElement("option");opt.value=p.type;opt.textContent=p.type;byId("type").appendChild(opt);} byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
+ let d=byId("propertyDialog");byId("id").value=p?p.id:"";byId("name").value=p?p.name:"";byId("type").value=p?p.type:"House";byId("statusSelect").value=p?p.status:"available";byId("activityStatus").value=p&&p.activity_status?p.activity_status:"unknown";if(p&&!Array.from(byId("type").options).some(o=>o.value===p.type)){let opt=document.createElement("option");opt.value=p.type;opt.textContent=p.type;byId("type").appendChild(opt);} byId("owner").value=p?p.owner||"":"";byId("price").value=p?p.price||"":"";byId("notes").value=p?p.notes||"":"";byId("markerColor").value=p&&p.marker_color?p.marker_color:"";byId("screenshot").value="";byId("removeScreenshot").checked=false;const currentShot=byId("currentScreenshot");currentShot.src=p&&p.screenshot_url?p.screenshot_url:"";currentShot.style.display=p&&p.screenshot_url?"block":"none";d.dataset.currentScreenshot=p&&p.screenshot_url?p.screenshot_url:"";d.dataset.lat=point?point.lat:p&&p.lat!=null?p.lat:"";d.dataset.lng=point?point.lng:p&&p.lng!=null?p.lng:"";byId("delete").style.display=p?"inline-block":"none";d.showModal();
 }
 async function saveProperty(e){
- e.preventDefault();if(!isEditor)return;let id=byId("id").value,d=byId("propertyDialog"),color=byId("markerColor").value,obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
+ e.preventDefault();if(!isEditor)return;
+ let id=byId("id").value,d=byId("propertyDialog"),color=byId("markerColor").value;
+ let screenshotUrl=byId("removeScreenshot").checked?null:(d.dataset.currentScreenshot||null);
+ const file=byId("screenshot").files[0];
+ if(file){
+  if(!file.type.startsWith("image/")){alert("Please choose an image file.");return;}
+  if(file.size>8*1024*1024){alert("Screenshot must be 8 MB or smaller.");return;}
+  byId("connection").textContent="Uploading screenshot…";
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path="properties/"+(id||"prop"+Date.now())+"/"+Date.now()+"."+ext;
+  const upload=await db.storage.from("property-images").upload(path,file,{upsert:true,contentType:file.type});
+  if(upload.error){alert("Screenshot upload failed: "+upload.error.message+" — create the property-images bucket and storage policies first.");return;}
+  screenshotUrl=db.storage.from("property-images").getPublicUrl(path).data.publicUrl;
+ }
+ let obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,screenshot_url:screenshotUrl,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
  let r=await db.from("properties").upsert(obj);if(r.error){alert("Save failed: "+r.error.message);return;}d.close();loadCloud();
 }
 async function deleteProperty(){let id=byId("id").value;if(isEditor&&id&&confirm("Delete property?")){let r=await db.from("properties").delete().eq("id",id);if(r.error)alert(r.error.message);else{byId("propertyDialog").close();loadCloud();}}}
