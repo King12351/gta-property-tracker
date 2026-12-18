@@ -12,6 +12,8 @@ function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / 
 async function init(){
  try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
+function markerRadius(){return 3+((Math.max(1,Math.min(5,map.getZoom()))-1)*0.625);}
+ map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
  map.on("click",e=>{
   if(!isEditor)return;
   if(moveMode&&moveProperty){moveSelectedProperty(e.latlng);return;}
@@ -84,7 +86,7 @@ function render(){
  const controls=document.createElement("div");controls.className="page-controls";
  const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
- properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:4,color:color,fillColor:color,fillOpacity:.95,weight:1}).addTo(map);
+ properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:markerRadius(),color:color,fillColor:color,fillOpacity:.95,weight:1}).addTo(map);
  let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip((p.screenshot_url?'<img src="'+esc(p.screenshot_url)+'" alt="Property screenshot" style="display:block;width:170px;max-height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px">':"")+"<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
  marker.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();marker._propertyId=String(p.id);markers.push(marker);}});
  drawLabels();applyMapFilters();
