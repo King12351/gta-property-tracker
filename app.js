@@ -119,7 +119,7 @@ function addMapFilterControl(){
   items.forEach(([key,label])=>{
    const button=L.DomUtil.create("button","kcc-map-filter-button",wrap);
    button.type="button";button.dataset.filter=key;button.title=label;button.setAttribute("aria-label",label);
-   button.innerHTML=icons[key];const initiallyActive=key==="labels"?labelsVisible:visibleTypes.has(key);button.classList.toggle("active",initiallyActive);button.setAttribute("aria-pressed",String(initiallyActive));
+   button.innerHTML=icons[key]+'<span class="filter-state">'+((key==="labels"?labelsVisible:visibleTypes.has(key))?"ON":"OFF")+'</span>';const initiallyActive=key==="labels"?labelsVisible:visibleTypes.has(key);button.classList.toggle("active",initiallyActive);button.setAttribute("aria-pressed",String(initiallyActive));
    L.DomEvent.on(button,"click",e=>{
     L.DomEvent.stopPropagation(e);
     if(key==="labels")labelsVisible=!labelsVisible;
@@ -143,6 +143,7 @@ function updateMapFilterControl(){
   const label=key==="mlo"?"MLO":key[0].toUpperCase()+key.slice(1);
   button.title=(active?"Hide ":"Show ")+label;
   button.setAttribute("aria-label",(active?"Hide ":"Show ")+label);
+  const state=button.querySelector(".filter-state");if(state)state.textContent=active?"ON":"OFF";
  });
 }
 function applyMapFilters(){
