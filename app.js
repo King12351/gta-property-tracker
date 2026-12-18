@@ -3,7 +3,7 @@ const SUPABASE_KEY="sb_publishable_6SgyJFW9247-LcnKU6i8JA_8lzIYDeu";
 const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
-let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
+let clusterMarkers=[];let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
 let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["house","business","mlo"]),labelsVisible=true,detailProperty=null,showFavorites=false,favorites=new Set(JSON.parse(localStorage.getItem("kccPropertyFavorites")||"[]"));
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -13,7 +13,7 @@ function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / 
 async function init(){
  try{const desktopMap=window.matchMedia("(min-width: 821px)").matches;map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:1,wheelPxPerZoomLevel:80,updateWhenIdle:true, ...(desktopMap?{maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1}: {})}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,noWrap:desktopMap,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);if(desktopMap){const lockAtOverview=()=>{if(map.getZoom()<=1){map.dragging.disable();}else{map.dragging.enable();}};map.on("zoomend",lockAtOverview);lockAtOverview();}}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
- map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
+ map.on("zoomend",()=>{markers.forEach(marker=>marker.setRadius(markerRadius()));renderMarkerClusters();});map.on("moveend",renderMarkerClusters);
  const legendControl=L.control({position:"topleft"});legendControl.onAdd=()=>{const wrap=L.DomUtil.create("div","leaflet-bar kcc-legend-control");const button=L.DomUtil.create("a","",wrap);button.href="#";button.id="legendButton";button.title="Open marker legend";button.setAttribute("role","button");button.setAttribute("aria-label","Open marker legend");button.textContent="Legend";L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,"click",e=>{L.DomEvent.preventDefault(e);openLegend();});return wrap;};legendControl.addTo(map);
  addMapFilterControl();
  map.on("click",e=>{
@@ -141,16 +141,35 @@ function updateMapFilterControl(){
   button.setAttribute("aria-label",(active?"Hide ":"Show ")+label);
  });
 }
+function renderMarkerClusters(){
+ if(!map)return;
+ clusterMarkers.forEach(cluster=>map.removeLayer(cluster));clusterMarkers=[];
+ const visible=markers.filter(marker=>{
+  const type=marker._propertyType;
+  return (type.includes("house")&&visibleTypes.has("house"))||
+   (type.includes("business")&&visibleTypes.has("business"))||
+   ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
+ });
+ const groups=[],threshold=20;
+ visible.forEach(marker=>{
+  const point=map.latLngToLayerPoint(marker.getLatLng());
+  let group=groups.find(g=>{const center=g.points.reduce((sum,p)=>sum.add(p.point),L.point(0,0)).divideBy(g.points.length);return center.distanceTo(point)<threshold;});
+  if(!group){group={points:[]};groups.push(group);}
+  group.points.push({marker,point});
+ });
+ markers.forEach(marker=>{if(map.hasLayer(marker))map.removeLayer(marker);});
+ groups.forEach(group=>{
+  if(group.points.length===1){group.points[0].marker.addTo(map);return;}
+  const bounds=L.latLngBounds(group.points.map(p=>p.marker.getLatLng()));
+  const cluster=L.circleMarker(bounds.getCenter(),{radius:markerRadius()+1,color:"#e2a4ff",weight:1.5,fillColor:"#7b16ad",fillOpacity:.98});
+  cluster.bindTooltip(String(group.points.length),{permanent:true,direction:"center",className:"kcc-cluster-count",opacity:1});
+  cluster.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);const nextZoom=Math.min(5,Math.max(map.getZoom()+1,map.getBoundsZoom(bounds)));if(nextZoom>map.getZoom())map.flyToBounds(bounds,{maxZoom:nextZoom,padding:[28,28],duration:.5});else cluster.openTooltip();});
+  cluster.addTo(map);clusterMarkers.push(cluster);
+ });
+}
 function applyMapFilters(){
  if(!map)return;
- markers.forEach(marker=>{
-  const type=marker._propertyType;
-  const show=(type.includes("house")&&visibleTypes.has("house"))||
-    (type.includes("business")&&visibleTypes.has("business"))||
-    ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
-  if(show&&!map.hasLayer(marker))marker.addTo(map);
-  if(!show&&map.hasLayer(marker))map.removeLayer(marker);
- });
+ renderMarkerClusters();
  labelMarkers.forEach(marker=>{
   if(labelsVisible&&!map.hasLayer(marker))marker.addTo(map);
   if(!labelsVisible&&map.hasLayer(marker))map.removeLayer(marker);
