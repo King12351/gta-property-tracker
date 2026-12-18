@@ -19,9 +19,10 @@ async function init(){
   openProperty(null,e.latlng);
  });
  byId("search").oninput=()=>{currentPage=1;render();};byId("status").onchange=()=>{currentPage=1;render();};
- ["showHouses","showBusinesses","showMlo"].forEach((id,i)=>{const types=["House","Business","MLO"];byId(id).onclick=()=>{const t=types[i];visibleTypes.has(t)?visibleTypes.delete(t):visibleTypes.add(t);byId(id).classList.toggle("active",visibleTypes.has(t));applyMapFilters();};});
- byId("showLabels").onclick=()=>{labelsVisible=!labelsVisible;byId("showLabels").classList.toggle("active",labelsVisible);applyMapFilters();};
- byId("resetMap").onclick=()=>map.setView([0,0],2);
+ const typeButtons={showHouses:"house",showBusinesses:"business",showMlo:"mlo"};
+ Object.entries(typeButtons).forEach(([id,type])=>{const button=byId(id);button.addEventListener("click",()=>{if(visibleTypes.has(type))visibleTypes.delete(type);else visibleTypes.add(type);button.classList.toggle("active",visibleTypes.has(type));applyMapFilters();});});
+ byId("showLabels").addEventListener("click",()=>{labelsVisible=!labelsVisible;byId("showLabels").classList.toggle("active",labelsVisible);applyMapFilters();});
+ byId("resetMap").addEventListener("click",()=>{map.setView([0,0],2);map.invalidateSize();byId("connection").textContent="Map view reset.";});
  byId("closeDetails").onclick=()=>byId("detailsDialog").close();byId("closeDetailsBottom").onclick=()=>byId("detailsDialog").close();
  byId("editDetail").onclick=()=>{if(detailProperty&&isEditor){byId("detailsDialog").close();openProperty(detailProperty);}};
  byId("admin").onclick=()=>{if(isEditor){logout();return;}if(adminRoute)byId("adminDialog").showModal();else window.location.href="admin/";};
@@ -74,7 +75,7 @@ function render(){
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
  properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
  let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
- marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=p.type;markers.push(marker);}});
+ marker.on("click",()=>{if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();markers.push(marker);}});
  drawLabels();applyMapFilters();
 }
 function showDetails(p){
@@ -84,8 +85,22 @@ function showDetails(p){
  byId("detailNotes").textContent=p.notes||"No notes added.";byId("editDetail").style.display=isEditor?"inline-block":"none";byId("detailsDialog").showModal();
 }
 function applyMapFilters(){
- markers.forEach(m=>{const show=visibleTypes.has(m._propertyType);if(show&&!map.hasLayer(m))m.addTo(map);else if(!show&&map.hasLayer(m))map.removeLayer(m);});
- labelMarkers.forEach(m=>{if(labelsVisible&&!map.hasLayer(m))m.addTo(map);else if(!labelsVisible&&map.hasLayer(m))map.removeLayer(m);});
+ if(!map)return;
+ markers.forEach(marker=>{
+  const type=marker._propertyType;
+  const show=(type.includes("house")&&visibleTypes.has("house"))||
+    (type.includes("business")&&visibleTypes.has("business"))||
+    ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
+  if(show&&!map.hasLayer(marker))marker.addTo(map);
+  if(!show&&map.hasLayer(marker))map.removeLayer(marker);
+ });
+ labelMarkers.forEach(marker=>{
+  if(labelsVisible&&!map.hasLayer(marker))marker.addTo(map);
+  if(!labelsVisible&&map.hasLayer(marker))map.removeLayer(marker);
+ });
+ const visible=[...visibleTypes].map(x=>x==="mlo"?"MLO":x[0].toUpperCase()+x.slice(1));
+ const parts=[visible.length?visible.join(", "):"No property types",labelsVisible?"labels on":"labels off"];
+ const status=byId("mapControlStatus");if(status)status.textContent=parts.join(" · ");
 }
 function drawLabels(){
  if(!map)return;labelMarkers.forEach(m=>map.removeLayer(m));labelMarkers=[];
