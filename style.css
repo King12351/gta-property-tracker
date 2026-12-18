@@ -386,3 +386,13 @@ body:not(.editor-mode) .admin-only{display:none!important;}
 .kcc-map-filter-button.active .filter-state{color:#fff!important;text-shadow:0 0 7px #fff,0 0 10px #e4aaff!important}
 .kcc-map-filter-button:not(.active) .filter-state{color:#a99caf!important}
 @media(max-width:600px){.kcc-map-filter-button{width:42px!important;height:45px!important;min-height:45px!important}}
+
+
+/* Named map filters: icon + clear layer name + ON/OFF status */
+.kcc-map-filter-control{align-items:stretch!important;gap:6px!important}
+.kcc-map-filter-button{width:132px!important;height:36px!important;min-height:36px!important;box-sizing:border-box!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;padding:5px 8px!important;border-radius:8px!important}
+.kcc-map-filter-button svg{width:17px!important;height:17px!important;flex:none!important}
+.kcc-map-filter-button .filter-name{flex:1!important;text-align:left!important;font-size:11px!important;line-height:1!important;font-weight:800!important;letter-spacing:.2px!important;color:inherit!important;white-space:nowrap!important}
+.kcc-map-filter-button .filter-state{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:28px!important;padding:3px 4px!important;border-radius:4px!important;font-size:8px!important;line-height:1!important;font-weight:900!important;letter-spacing:.5px!important;background:#29232e!important;color:#b8acbf!important}
+.kcc-map-filter-button.active .filter-state{background:#f0d8ff!important;color:#4b1262!important;text-shadow:none!important}
+@media(max-width:600px){.kcc-map-filter-button{width:126px!important;height:34px!important;min-height:34px!important;gap:8px!important}}
