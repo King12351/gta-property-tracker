@@ -183,17 +183,29 @@ function drawLabels(){
   let marker=L.marker([l.lat,l.lng],{draggable:isEditor,icon:L.divIcon({className:"custom-map-label",html:'<span style="font-size:'+fontSize+'px">'+esc(l.text)+'</span>',iconSize:null})}).addTo(map);
   marker.bindTooltip(esc(l.text),{direction:"top",sticky:true});
   if(isEditor){
-   marker.on("click",e=>{
-    if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
-    const nextText=prompt("Edit label text",l.text);if(nextText===null)return;
-    const nextSizeRaw=prompt("Label text size in pixels (8-32)",String(fontSize));if(nextSizeRaw===null)return;
-    const nextSize=Math.max(8,Math.min(32,parseInt(nextSizeRaw,10)||fontSize));
-    updateLabel(l.id,{text:nextText.trim()||l.text,font_size:nextSize});
+   marker.bindPopup('<div class="label-admin-actions"><b>'+esc(l.text)+'</b><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="edit-map-label">Edit</button><button type="button" class="delete-map-label">Delete</button></div></div>');
+   marker.on("popupopen",()=>{
+    const popup=marker.getPopup().getElement();
+    const editButton=popup.querySelector(".edit-map-label"),deleteButton=popup.querySelector(".delete-map-label");
+    editButton.onclick=()=>{
+     const nextText=prompt("Edit label text",l.text);if(nextText===null)return;
+     const nextSizeRaw=prompt("Label text size in pixels (8-32)",String(fontSize));if(nextSizeRaw===null)return;
+     const nextSize=Math.max(8,Math.min(32,parseInt(nextSizeRaw,10)||fontSize));
+     updateLabel(l.id,{text:nextText.trim()||l.text,font_size:nextSize});
+     marker.closePopup();
+    };
+    deleteButton.onclick=()=>{marker.closePopup();deleteLabel(l.id,l.text);};
    });
    marker.on("dragend",()=>{const pos=marker.getLatLng();updateLabel(l.id,{lat:pos.lat,lng:pos.lng});});
   }
   labelMarkers.push(marker);
  });
+}
+async function deleteLabel(id,labelText){
+ if(!isEditor||!confirm('Delete the map label "'+labelText+'"?'))return;
+ const r=await db.from("map_labels").delete().eq("id",id);
+ if(r.error){alert("Label delete failed: "+r.error.message);return;}
+ await loadCloud();
 }
 async function updateLabel(id,changes){
  if(!isEditor)return;const r=await db.from("map_labels").update(changes).eq("id",id);
