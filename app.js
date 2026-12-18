@@ -10,12 +10,12 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
 function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / unavailable"},{id:"orange",color:"#ff8a00",description:"Needs review"},{id:"yellow",color:"#e7b644",description:"Pending"},{id:"green",color:"#48bd70",description:"Available"},{id:"cyan",color:"#00bcd4",description:"MLO"},{id:"blue",color:"#3988ff",description:"Business"},{id:"purple",color:"#9b59ff",description:"Reserved"},{id:"pink",color:"#ff55aa",description:"Special location"},{id:"white",color:"#ffffff",description:"Unclassified"},{id:"gray",color:"#888888",description:"Unknown"}];}
 async function init(){
- try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);markerClusters=L.markerClusterGroup({maxClusterRadius:52,disableClusteringAtZoom:5,spiderfyOnMaxZoom:true,showCoverageOnHover:false,zoomToBoundsOnClick:true,animate:true,animateAddingMarkers:false,iconCreateFunction:function(cluster){const count=cluster.getChildCount();const size=count>=100?58:count>=10?50:44;return L.divIcon({html:"<span>"+count+"</span>",className:"kcc-marker-cluster",iconSize:[size,size],iconAnchor:[size/2,size/2]});}}).addTo(map);}
+ try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);markerClusters=L.markerClusterGroup({maxClusterRadius:52,disableClusteringAtZoom:5,spiderfyOnMaxZoom:true,showCoverageOnHover:false,zoomToBoundsOnClick:true,animate:true,animateAddingMarkers:false,iconCreateFunction:function(cluster){const count=cluster.getChildCount();const size=count>=100?42:count>=10?36:32;return L.divIcon({html:"<span>"+count+"</span>",className:"kcc-marker-cluster",iconSize:[size,size],iconAnchor:[size/2,size/2]});}}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
  map.on("click",e=>{
   if(!isEditor)return;
   if(moveMode&&moveProperty){moveSelectedProperty(e.latlng);return;}
-  if(labelMode){let txt=prompt("Label text");if(txt)addLabel({id:"label"+Date.now(),text:txt,lat:e.latlng.lat,lng:e.latlng.lng});return;}
+  if(labelMode){let txt=prompt("Label text");if(txt){let raw=prompt("Label text size in pixels (8-32)","13");if(raw===null)return;let size=Math.max(8,Math.min(32,parseInt(raw,10)||13));addLabel({id:"label"+Date.now(),text:txt,font_size:size,lat:e.latlng.lat,lng:e.latlng.lng});}return;}
   openProperty(null,e.latlng);
  });
  ["search","status","typeFilter","activityFilter","sortFilter"].forEach(id=>{const el=byId(id);if(el){el.addEventListener("input",()=>{currentPage=1;render();});el.addEventListener("change",()=>{currentPage=1;render();});}});
@@ -84,7 +84,7 @@ function render(){
  const controls=document.createElement("div");controls.className="page-controls";
  const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
- properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2});
+ properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:5,color:color,fillColor:color,fillOpacity:.95,weight:1});
  let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip((p.screenshot_url?'<img src="'+esc(p.screenshot_url)+'" alt="Property screenshot" style="display:block;width:170px;max-height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px">':"")+"<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
  marker.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();marker._propertyId=String(p.id);markers.push(marker);}});
  if(markerClusters)markerClusters.addLayers(markers);drawLabels();applyMapFilters();
@@ -128,9 +128,26 @@ function applyMapFilters(){
 }
 function drawLabels(){
  if(!map)return;labelMarkers.forEach(m=>map.removeLayer(m));labelMarkers=[];
- labels.forEach(l=>{let marker=L.marker([l.lat,l.lng],{icon:L.divIcon({className:"custom-map-label",html:"<span>"+esc(l.text)+"</span>",iconSize:null})}).addTo(map);
- marker.bindTooltip(esc(l.text),{direction:"top",sticky:true});
- if(isEditor)marker.on("click",async()=>{if(moveMode){alert("Select a property marker to move it. Map labels can be deleted and recreated.");return;}if(confirm("Delete this label?")){let r=await db.from("map_labels").delete().eq("id",l.id);if(r.error)alert(r.error.message);else loadCloud();}});labelMarkers.push(marker);});
+ labels.forEach(l=>{
+  const fontSize=Math.max(8,Math.min(32,Number(l.font_size)||13));
+  let marker=L.marker([l.lat,l.lng],{draggable:isEditor,icon:L.divIcon({className:"custom-map-label",html:'<span style="font-size:'+fontSize+'px">'+esc(l.text)+'</span>',iconSize:null})}).addTo(map);
+  marker.bindTooltip(esc(l.text),{direction:"top",sticky:true});
+  if(isEditor){
+   marker.on("click",e=>{
+    if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
+    const nextText=prompt("Edit label text",l.text);if(nextText===null)return;
+    const nextSizeRaw=prompt("Label text size in pixels (8-32)",String(fontSize));if(nextSizeRaw===null)return;
+    const nextSize=Math.max(8,Math.min(32,parseInt(nextSizeRaw,10)||fontSize));
+    updateLabel(l.id,{text:nextText.trim()||l.text,font_size:nextSize});
+   });
+   marker.on("dragend",()=>{const pos=marker.getLatLng();updateLabel(l.id,{lat:pos.lat,lng:pos.lng});});
+  }
+  labelMarkers.push(marker);
+ });
+}
+async function updateLabel(id,changes){
+ if(!isEditor)return;const r=await db.from("map_labels").update(changes).eq("id",id);
+ if(r.error){alert("Label update failed: "+r.error.message);return;}await loadCloud();
 }
 async function moveSelectedProperty(point){
  if(!moveProperty)return;let selected=moveProperty;let r=await db.from("properties").update({lat:point.lat,lng:point.lng,updated_at:new Date().toISOString()}).eq("id",selected.id);
