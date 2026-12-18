@@ -272,3 +272,60 @@ main{display:block;height:auto;min-height:calc(100vh - 124px);padding:18px clamp
 #screenshot{padding:8px;font-size:12px}
 dialog label small{display:block;margin-top:5px;color:#a99bb3;font-weight:400;line-height:1.4}
 .leaflet-tooltip img{max-width:170px}
+
+/* KCC premium dashboard refresh */
+:root{--kcc-purple:#B000FF;--bg:#07070b;--panel:#101016;--panel-2:#17131d;--line:#302239}
+body{background:radial-gradient(ellipse at 50% -20%,rgba(176,0,255,.2),transparent 42%),#07070b}
+header{padding:20px clamp(14px,3vw,34px);background:linear-gradient(110deg,#08080c 0%,#17101f 55%,#09090e 100%);border-bottom:1px solid #6e238d;box-shadow:0 8px 32px #0008}
+header h1{font-size:clamp(20px,2.4vw,29px);letter-spacing:2.6px}
+header p{font-size:11px;color:#d3a3ed}
+header:before{font-size:32px}
+nav button{padding:10px 14px;background:#15121b;border-color:#3b2a48}
+#connection{padding:10px clamp(14px,3vw,34px);background:#0b0a10;color:#cbb4d8}
+.stats-grid{gap:12px;padding:18px clamp(12px,3vw,34px) 4px}
+.stat-card{position:relative;overflow:hidden;padding:16px 18px;border:1px solid #392347;border-radius:15px;background:linear-gradient(145deg,#1a1421,#0e0d13 75%);box-shadow:0 8px 24px #0005}
+.stat-card:after{content:"";position:absolute;right:-24px;top:-34px;width:100px;height:100px;border-radius:50%;background:#b000ff12;filter:blur(3px)}
+.stat-card strong{font-size:28px}
+main{padding:16px clamp(12px,3vw,34px) 36px}
+#mapSection{padding:14px;border:1px solid #302039;border-radius:18px;background:linear-gradient(145deg,#121018,#0b0a10);box-shadow:0 12px 36px #0007}
+#map{height:clamp(400px,62vh,760px);border:1px solid #743098;border-radius:13px;box-shadow:inset 0 0 25px #0007,0 0 24px #b000ff16}
+.map-toolbar{gap:8px;padding:2px 0 5px}
+.map-toolbar button{padding:9px 14px;font-size:11px;border-radius:9px}
+.map-toolbar button.active{background:linear-gradient(135deg,#421052,#25102e);border-color:#b000ff;box-shadow:0 0 14px #b000ff2b}
+.map-control-status{margin-left:auto;padding:0 8px}
+#propertyDirectory{margin-top:18px;padding:clamp(14px,2vw,24px);border:1px solid #34223f;border-radius:18px;background:linear-gradient(145deg,#14111a,#0b0a10);box-shadow:0 12px 36px #0006}
+.directory-heading{align-items:flex-start}
+.directory-heading h2{font-size:24px;letter-spacing:.7px}
+.directory-tools{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:min(100%,660px)}
+#search{width:100%;min-height:44px;padding:12px 15px;border:1px solid #543266;background:#0d0b12}
+.advanced-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.advanced-filters label{display:flex;flex-direction:column;gap:5px;color:#aa9bb4;font-size:9px;font-weight:800;letter-spacing:1px}
+.advanced-filters select{width:100%;margin:0;min-width:0;padding:9px 8px;font-size:11px}
+.advanced-filters button{margin:0;padding:9px 11px;font-size:11px;white-space:nowrap}
+.directory-tabs{display:flex;gap:8px;margin:4px 0 14px;padding-bottom:12px;border-bottom:1px solid #302239}
+.directory-tabs button{margin:0;padding:9px 15px;background:#100e15;border-color:#352640;color:#b8a9c1}
+.directory-tabs button.active{background:#351044;border-color:#b000ff;color:#fff;box-shadow:0 0 14px #b000ff22}
+#list{grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px}
+#list .property-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;align-items:stretch;padding:11px;min-height:116px;border:1px solid #33243d;border-left:3px solid var(--kcc-purple);background:linear-gradient(135deg,#1a1520,#100f15);cursor:default}
+.property-thumb{width:86px;height:92px;object-fit:cover;border-radius:9px;background:#21152a;border:1px solid #493054}
+.property-placeholder{display:grid;place-items:center;color:#d7a4f2;font-size:34px;text-shadow:0 0 16px #b000ff}
+.property-card-copy{min-width:0;display:flex;flex-direction:column}
+.property-card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.property-card-title b{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.property-card small{color:#b9adc2;line-height:1.55}
+.favorite-toggle{flex:none;margin:0;padding:2px 6px;border:0;background:transparent;color:#a99bb3;font-size:20px;line-height:1}
+.favorite-toggle.is-favorite,#favoriteDetail.is-favorite{color:#ffd56a}
+.property-card-actions{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.property-card-actions button{margin:0;padding:6px 9px;font-size:10px}
+.property-card-actions .locate-property{background:#31103e;border-color:#743098}
+.pagination{border-color:#33243d}
+.details-dialog{max-height:88vh;overflow:auto;border-color:#8736ad;background:linear-gradient(150deg,#1b1422,#0d0c12)}
+.details-actions{flex-wrap:wrap}
+.details-actions button{margin:0}
+#locateDetail{background:#351044;border-color:#743098}
+.leaflet-container{background:#111018;touch-action:pan-x pan-y}
+.leaflet-control-zoom{border:1px solid #59306e!important;border-radius:10px!important;overflow:hidden;box-shadow:0 4px 16px #0009!important}
+.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important}
+.leaflet-tooltip{background:rgba(17,13,23,.96);backdrop-filter:blur(8px);border:1px solid #a13acb;box-shadow:0 8px 24px #000b}
+@media(max-width:900px){.directory-heading{flex-direction:column}.directory-tools{width:100%;min-width:0}.advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.advanced-filters button{min-height:38px}}
+@media(max-width:600px){header{padding:15px 13px}header:before{font-size:24px}header>div{min-width:0}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}nav button{font-size:11px;padding:9px 7px}.stats-grid{padding:10px;gap:7px}.stat-card{padding:11px}.stat-card strong{font-size:23px}.map-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.map-toolbar button{width:100%}.map-toolbar .map-reset{margin:0}.map-control-status{grid-column:1/-1;margin:0;padding:4px 2px}.map-toolbar #resetMap{grid-column:1/-1}#mapSection{padding:9px;border-radius:13px}#map{height:56vh;min-height:330px}.advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.advanced-filters button{grid-column:1/-1}.directory-tabs button{flex:1}#list{grid-template-columns:1fr}.property-card-actions button{flex:1}.details-actions{display:grid;grid-template-columns:1fr 1fr}.details-actions button{font-size:11px;padding:9px 7px}}
