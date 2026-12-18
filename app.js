@@ -3,14 +3,14 @@ const SUPABASE_KEY="sb_publishable_6SgyJFW9247-LcnKU6i8JA_8lzIYDeu";
 const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
-let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
+let markerClusters=null;let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
 let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["house","business","mlo"]),labelsVisible=true,detailProperty=null,showFavorites=false,favorites=new Set(JSON.parse(localStorage.getItem("kccPropertyFavorites")||"[]"));
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
 function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / unavailable"},{id:"orange",color:"#ff8a00",description:"Needs review"},{id:"yellow",color:"#e7b644",description:"Pending"},{id:"green",color:"#48bd70",description:"Available"},{id:"cyan",color:"#00bcd4",description:"MLO"},{id:"blue",color:"#3988ff",description:"Business"},{id:"purple",color:"#9b59ff",description:"Reserved"},{id:"pink",color:"#ff55aa",description:"Special location"},{id:"white",color:"#ffffff",description:"Unclassified"},{id:"gray",color:"#888888",description:"Unknown"}];}
 async function init(){
- try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
+ try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);markerClusters=L.markerClusterGroup({maxClusterRadius:52,disableClusteringAtZoom:5,spiderfyOnMaxZoom:true,showCoverageOnHover:false,zoomToBoundsOnClick:true,animate:true,animateAddingMarkers:false,iconCreateFunction:function(cluster){const count=cluster.getChildCount();const size=count>=100?58:count>=10?50:44;return L.divIcon({html:"<span>"+count+"</span>",className:"kcc-marker-cluster",iconSize:[size,size],iconAnchor:[size/2,size/2]});}}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
  map.on("click",e=>{
   if(!isEditor)return;
@@ -65,7 +65,7 @@ function resetLegendForm(){byId("legendForm").reset();byId("legendId").value="";
 async function saveLegendItem(e){e.preventDefault();if(!isEditor)return;let id=byId("legendId").value||"legend-"+Date.now(),item={id,color:byId("legendColor").value,description:byId("legendDescription").value.trim()};let r=await db.from("map_legend").upsert(item);if(r.error){byId("legendNotice").textContent="Save failed: "+r.error.message;return;}const ix=legendItems.findIndex(x=>x.id===id);if(ix>=0)legendItems[ix]=item;else legendItems.push(item);resetLegendForm();renderLegend();byId("legendNotice").textContent="Legend saved."}
 async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend entry?"))return;let r=await db.from("map_legend").delete().eq("id",id);if(r.error){byId("legendNotice").textContent=r.error.message;return;}legendItems=legendItems.filter(x=>x.id!==id);renderLegend();}
 function render(){
- if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");
+ if(!map)return;if(markerClusters)markerClusters.clearLayers();markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");
  const filtered=properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter));
  byId("favoriteCount").textContent=favorites.size?"("+favorites.size+")":"";const counts={total:properties.length,owned:0,available:0,pending:0,business:0};
  properties.forEach(p=>{if(counts[p.status]!=null)counts[p.status]++;if(String(p.type).toLowerCase()==="business")counts.business++;});
@@ -84,10 +84,10 @@ function render(){
  const controls=document.createElement("div");controls.className="page-controls";
  const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
- properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
+ properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2});
  let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip((p.screenshot_url?'<img src="'+esc(p.screenshot_url)+'" alt="Property screenshot" style="display:block;width:170px;max-height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px">':"")+"<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
  marker.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();marker._propertyId=String(p.id);markers.push(marker);}});
- drawLabels();applyMapFilters();
+ if(markerClusters)markerClusters.addLayers(markers);drawLabels();applyMapFilters();
 }
 function showDetails(p){
  if(!p)return;detailProperty=p;byId("detailName").textContent=p.name||"Unnamed property";byId("detailType").textContent=p.type||"—";
@@ -115,8 +115,8 @@ function applyMapFilters(){
   const show=(type.includes("house")&&visibleTypes.has("house"))||
     (type.includes("business")&&visibleTypes.has("business"))||
     ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
-  if(show&&!map.hasLayer(marker))marker.addTo(map);
-  if(!show&&map.hasLayer(marker))map.removeLayer(marker);
+  if(show&&markerClusters&&!markerClusters.hasLayer(marker))markerClusters.addLayer(marker);
+  if(!show&&markerClusters&&markerClusters.hasLayer(marker))markerClusters.removeLayer(marker);
  });
  labelMarkers.forEach(marker=>{
   if(labelsVisible&&!map.hasLayer(marker))marker.addTo(map);
