@@ -222,7 +222,7 @@ async function saveProperty(e){
   if(upload.error){alert("Screenshot upload failed: "+upload.error.message+" — create the property-images bucket and storage policies first.");return;}
   screenshotUrl=db.storage.from("property-images").getPublicUrl(path).data.publicUrl;
  }
- let obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,screenshot_url:screenshotUrl,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};
+ let obj={id:id||"prop"+Date.now(),name:byId("name").value.trim(),type:byId("type").value,status:byId("statusSelect").value,activity_status:byId("activityStatus").value,owner:byId("owner").value.trim(),price:byId("price").value.trim(),notes:byId("notes").value.trim(),marker_color:color||null,lat:d.dataset.lat===""?null:Number(d.dataset.lat),lng:d.dataset.lng===""?null:Number(d.dataset.lng),updated_at:new Date().toISOString()};if(screenshotUrl!==null||byId("removeScreenshot").checked)obj.screenshot_url=screenshotUrl;
  let r=await db.from("properties").upsert(obj);if(r.error){alert("Save failed: "+r.error.message);return;}d.close();loadCloud();
 }
 async function deleteProperty(){let id=byId("id").value;if(isEditor&&id&&confirm("Delete property?")){let r=await db.from("properties").delete().eq("id",id);if(r.error)alert(r.error.message);else{byId("propertyDialog").close();loadCloud();}}}
