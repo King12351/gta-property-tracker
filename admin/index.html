@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GTA Property Tracker — Admin</title>
+<title>Kings Property Tracker | KCC Ownership Tracker</title>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header>
-  <div><h1>GTA PROPERTY TRACKER</h1><p>Los Santos ownership tracker</p></div>
+  <div><h1>KINGS PROPERTY TRACKER</h1><p>KCC OWNERSHIP TRACKER</p></div>
   <nav>
     <button id="admin">Admin Login</button>
     <button id="logout" style="display:none">Logout</button>
@@ -21,12 +21,22 @@
 <p id="connection">Connecting to cloud storage…</p>
 <main>
   <aside>
-    <input id="search" placeholder="Search properties or owners">
-    <select id="status"><option value="all">All statuses</option><option value="owned">Owned</option><option value="available">Available</option><option value="pending">Pending</option></select>
+    <select id="status">
+      <option value="all">All statuses</option>
+      <option value="owned">Owned</option>
+      <option value="available">Available</option>
+      <option value="pending">Pending</option>
+    </select>
     <div id="list"></div>
     <p>Status: <span class="owned">Owned</span> / <span class="available">Available</span> / <span class="pending">Pending</span></p>
   </aside>
-  <section><div id="map"></div><p class="mapnote">Hover over a marker for a quick preview. Admins can move markers in Move Marker mode.</p></section>
+  <section id="mapSection">
+    <div id="map"></div>
+    <div class="map-footer">
+      <input id="search" type="search" placeholder="Search properties or owners…" aria-label="Search properties or owners">
+      <p class="mapnote">Hover over a marker for a quick preview. Admins can move markers in Move Marker mode.</p>
+    </div>
+  </section>
 </main>
 <dialog id="adminDialog">
   <form id="loginForm">
