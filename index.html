@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div><h1>KINGS PROPERTY TRACKER</h1><p>KCC OWNERSHIP TRACKER</p></div>
+  <div><h1>KINGS PROPERTY TRACKER</h1></div>
   <nav>
     <button id="admin">Admin Login</button>
     <button id="logout" class="admin-only" style="display:none">Logout</button>
@@ -72,7 +72,7 @@
 </dialog>
 <dialog id="legendDialog">
   <div class="legend-head"><h2>Marker Color Legend</h2><button type="button" id="closeLegend" aria-label="Close legend">×</button></div>
-  <p class="legend-help">Descriptions explain what each marker color means.</p><div id="legendRows"></div>
+  <p class="legend-help">Toggle map layers and marker labels, or review what each marker color means.</p><div class="legend-filter-section"><h3>Map Filters</h3><div id="legendMapFilters" class="legend-map-filters"></div></div><div id="legendRows"></div>
   <form id="legendForm"><h3 id="legendFormTitle">Add legend item</h3><input id="legendId" type="hidden">
     <label>Color<select id="legendColor"><option value="#ef5350">Red</option><option value="#ff8a00">Orange</option><option value="#e7b644">Yellow</option><option value="#48bd70">Green</option><option value="#00bcd4">Cyan</option><option value="#3988ff">Blue</option><option value="#9b59ff">Purple</option><option value="#ff55aa">Pink</option><option value="#ffffff">White</option><option value="#888888">Gray</option></select></label>
     <label>Meaning / description<input id="legendDescription" maxlength="100" placeholder="e.g. Available for purchase" required></label>
