@@ -350,3 +350,7 @@ main{padding:16px clamp(12px,3vw,34px) 36px}
 .kcc-legend-control button:hover{background:#2b1837;border-color:#b000ff;color:#fff}
 #legendDialog{border:1px solid #59306e;border-radius:14px;background:#15111b;color:#fff;box-shadow:0 18px 60px #000b}
 #closeLegend{width:34px;height:34px;padding:0;border-radius:8px;font-size:23px;line-height:1}
+
+.kcc-legend-control{display:block!important;margin-top:7px!important;clear:both!important;border:0!important;background:transparent!important;box-shadow:none!important;}
+.kcc-legend-control a{display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;box-sizing:border-box!important;padding:0!important;border:1px solid #b000ff!important;border-radius:8px!important;background:#17121e!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;text-decoration:none!important;cursor:pointer!important;box-shadow:0 3px 12px #000b!important;}
+.kcc-legend-control a:hover{background:#2b1837!important;color:#fff!important;border-color:#d77aff!important;}
