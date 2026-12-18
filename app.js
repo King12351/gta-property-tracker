@@ -4,6 +4,7 @@ const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
 let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
+let clusterGroup=null;
 let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1,visibleTypes=new Set(["house","business","mlo"]),labelsVisible=true,detailProperty=null,showFavorites=false,favorites=new Set(JSON.parse(localStorage.getItem("kccPropertyFavorites")||"[]"));
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -11,7 +12,7 @@ function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48b
 function markerRadius(){return 3+((Math.max(1,Math.min(5,map?map.getZoom():2))-1)*0.625);}
 function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / unavailable"},{id:"orange",color:"#ff8a00",description:"Needs review"},{id:"yellow",color:"#e7b644",description:"Pending"},{id:"green",color:"#48bd70",description:"Available"},{id:"cyan",color:"#00bcd4",description:"MLO"},{id:"blue",color:"#3988ff",description:"Business"},{id:"purple",color:"#9b59ff",description:"Reserved"},{id:"pink",color:"#ff55aa",description:"Special location"},{id:"white",color:"#ffffff",description:"Unclassified"},{id:"gray",color:"#888888",description:"Unknown"}];}
 async function init(){
- try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
+ try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);clusterGroup=L.markerClusterGroup({maxClusterRadius:28,showCoverageOnHover:false,zoomToBoundsOnClick:true,spiderfyOnMaxZoom:true,animate:false,animateAddingMarkers:false,iconCreateFunction:cluster=>{const count=cluster.getChildCount();return L.divIcon({html:"<span>"+count+"</span>",className:"kcc-marker-cluster",iconSize:[24,24]});}}).addTo(map);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
  map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
  const legendControl=L.control({position:"topleft"});legendControl.onAdd=()=>{const wrap=L.DomUtil.create("div","leaflet-bar kcc-legend-control");const button=L.DomUtil.create("a","",wrap);button.href="#";button.id="legendButton";button.title="Open marker legend";button.setAttribute("role","button");button.setAttribute("aria-label","Open marker legend");button.textContent="Legend";L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,"click",e=>{L.DomEvent.preventDefault(e);openLegend();});return wrap;};legendControl.addTo(map);
@@ -68,7 +69,7 @@ function resetLegendForm(){byId("legendForm").reset();byId("legendId").value="";
 async function saveLegendItem(e){e.preventDefault();if(!isEditor)return;let id=byId("legendId").value||"legend-"+Date.now(),item={id,color:byId("legendColor").value,description:byId("legendDescription").value.trim()};let r=await db.from("map_legend").upsert(item);if(r.error){byId("legendNotice").textContent="Save failed: "+r.error.message;return;}const ix=legendItems.findIndex(x=>x.id===id);if(ix>=0)legendItems[ix]=item;else legendItems.push(item);resetLegendForm();renderLegend();byId("legendNotice").textContent="Legend saved."}
 async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend entry?"))return;let r=await db.from("map_legend").delete().eq("id",id);if(r.error){byId("legendNotice").textContent=r.error.message;return;}legendItems=legendItems.filter(x=>x.id!==id);renderLegend();}
 function render(){
- if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];const q=byId("search").value.trim().toLowerCase(),statusFilter=byId("status").value,typeFilter=byId("typeFilter").value,activityFilter=byId("activityFilter").value,sortFilter=byId("sortFilter").value,list=byId("list");
+ if(!map)return;if(clusterGroup)clusterGroup.clearLayers();markers=[];const q=byId("search").value.trim().toLowerCase(),statusFilter=byId("status").value,typeFilter=byId("typeFilter").value,activityFilter=byId("activityFilter").value,sortFilter=byId("sortFilter").value,list=byId("list");
  const filtered=properties.filter(p=>{
   const type=String(p.type||"").toLowerCase(),activity=String(p.activity_status||"unknown").toLowerCase(),status=String(p.status||"").toLowerCase();
   const typeMatches=typeFilter==="all"||(typeFilter==="house"&&type.includes("house"))||(typeFilter==="business"&&type.includes("business"))||(typeFilter==="mlo"&&(type.includes("mlo")||type.includes("import")));
@@ -99,7 +100,7 @@ function render(){
  const controls=document.createElement("div");controls.className="page-controls";
  const addPageButton=(label,page,disabled,active=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;if(active)button.classList.add("current-page");button.onclick=()=>{currentPage=page;render();};controls.appendChild(button);};
  addPageButton("Previous",currentPage-1,currentPage===1);for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);addPageButton("Next",currentPage+1,currentPage===totalPages);pagination.appendChild(controls);
- properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:markerRadius(),color:color,fillColor:color,fillOpacity:.95,weight:1}).addTo(map);
+ properties.forEach(p=>{if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:markerRadius(),color:color,fillColor:color,fillOpacity:.95,weight:1});clusterGroup.addLayer(marker);
  let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip((p.screenshot_url?'<img src="'+esc(p.screenshot_url)+'" alt="Property screenshot" style="display:block;width:170px;max-height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px">':"")+"<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
  marker.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);if(isEditor&&moveMode){moveProperty=p;byId("connection").textContent="Selected "+p.name+". Click the new location on the map.";refreshModes();}else showDetails(p);});marker._propertyType=String(p.type||"").trim().toLowerCase();marker._propertyId=String(p.id);markers.push(marker);}});
  drawLabels();applyMapFilters();
@@ -121,7 +122,7 @@ function locateProperty(p){
  byId("detailsDialog").open&&byId("detailsDialog").close();
  map.flyTo([Number(p.lat),Number(p.lng)],Math.max(map.getZoom(),4.5),{animate:true,duration:1.15});
  const marker=markers.find(m=>m._propertyId===String(p.id));
- if(marker){setTimeout(()=>{if(map.hasLayer(marker)){marker.openTooltip();setTimeout(()=>marker.closeTooltip(),2600);}},500);}
+ if(marker){clusterGroup.zoomToShowLayer(marker,()=>{marker.openTooltip();setTimeout(()=>marker.closeTooltip(),2600);});}
 }
 function applyMapFilters(){
  if(!map)return;
@@ -130,8 +131,8 @@ function applyMapFilters(){
   const show=(type.includes("house")&&visibleTypes.has("house"))||
     (type.includes("business")&&visibleTypes.has("business"))||
     ((type.includes("mlo")||type.includes("import"))&&visibleTypes.has("mlo"));
-  if(show&&!map.hasLayer(marker))marker.addTo(map);
-  if(!show&&map.hasLayer(marker))map.removeLayer(marker);
+  if(show&&!clusterGroup.hasLayer(marker))clusterGroup.addLayer(marker);
+  if(!show&&clusterGroup.hasLayer(marker))clusterGroup.removeLayer(marker);
  });
  labelMarkers.forEach(marker=>{
   if(labelsVisible&&!map.hasLayer(marker))marker.addTo(map);
