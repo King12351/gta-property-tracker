@@ -21,24 +21,19 @@
 <p id="connection">Connecting to cloud storage…</p>
 <main>
   <div class="map-layout">
-    <aside class="kcc-brand-panel" aria-label="Kings Car Club branding">
-      <div class="brand-crest"><span class="crest-crown">♛</span><span class="crest-rule"></span><strong>KCC</strong><small>KINGS CAR CLUB</small></div>
-      <div class="brand-copy"><h2>ONE FAMILY.<br>ONE STANDARD.</h2><p>Ownership • Unity • Respect</p></div>
-      <div class="brand-mark">EST. KCC</div>
-    </aside>
     <section id="mapSection">
       <div id="map"></div>
       <div class="map-footer">
-        <input id="search" type="search" placeholder="Search properties or owners…" aria-label="Search properties or owners">
         <p class="mapnote">Hover over a marker for a quick preview. Admins can move markers in Move Marker mode.</p>
       </div>
     </section>
   </div>
   <section id="propertyDirectory">
-    <div class="directory-heading"><div><p class="eyebrow">KCC PROPERTY DATABASE</p><h2>Property Directory</h2><p class="directory-subtitle">Browse and filter tracked locations across the city.</p></div>
-      <label class="status-filter">FILTER STATUS<select id="status"><option value="all">All statuses</option><option value="owned">Owned</option><option value="available">Available</option><option value="pending">Pending</option></select></label>
+    <div class="directory-heading"><div><h2>Property Directory</h2><p class="directory-subtitle">Browse and filter tracked locations across the city.</p></div>
+      <div class="directory-tools"><input id="search" type="search" placeholder="Search properties or owners…" aria-label="Search properties or owners"><label class="status-filter">FILTER STATUS<select id="status"><option value="all">All statuses</option><option value="owned">Owned</option><option value="available">Available</option><option value="pending">Pending</option></select></label></div>
     </div>
     <div id="list"></div>
+    <div id="pagination" class="pagination" aria-label="Property pages"></div>
     <p class="directory-status">Status: <span class="owned">Owned</span> / <span class="available">Available</span> / <span class="pending">Pending</span></p>
   </section>
 </main>
