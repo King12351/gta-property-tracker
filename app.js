@@ -8,11 +8,11 @@ let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],m
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
+function markerRadius(){return 3+((Math.max(1,Math.min(5,map?map.getZoom():2))-1)*0.625);}
 function defaultLegend(){return [{id:"red",color:"#ef5350",description:"Owned / unavailable"},{id:"orange",color:"#ff8a00",description:"Needs review"},{id:"yellow",color:"#e7b644",description:"Pending"},{id:"green",color:"#48bd70",description:"Available"},{id:"cyan",color:"#00bcd4",description:"MLO"},{id:"blue",color:"#3988ff",description:"Business"},{id:"purple",color:"#9b59ff",description:"Reserved"},{id:"pink",color:"#ff55aa",description:"Special location"},{id:"white",color:"#ffffff",description:"Unclassified"},{id:"gray",color:"#888888",description:"Unknown"}];}
 async function init(){
  try{map=L.map("map",{preferCanvas:true,zoomAnimation:true,fadeAnimation:true,markerZoomAnimation:true,zoomSnap:0.5,wheelPxPerZoomLevel:80,updateWhenIdle:true}).setView([0,0],2);L.tileLayer("https://assets.fivedock.dev/maps/styleatlas/{z}/{x}/{y}.jpg",{minZoom:1,maxZoom:5,updateWhenIdle:true,keepBuffer:3,attribution:"Map tiles"}).addTo(map);}
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
-function markerRadius(){return 3+((Math.max(1,Math.min(5,map.getZoom()))-1)*0.625);}
  map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
  map.on("click",e=>{
   if(!isEditor)return;
