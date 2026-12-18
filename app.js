@@ -111,7 +111,7 @@ function locateProperty(p){
  if(marker){setTimeout(()=>{if(map.hasLayer(marker)){marker.openTooltip();setTimeout(()=>marker.closeTooltip(),2600);}},500);}
 }
 function addMapFilterControl(){
- const control=L.control({position:"topright"});
+ const control=L.control({position:"topleft"});
  control.onAdd=()=>{
   const wrap=L.DomUtil.create("div","kcc-map-filter-control");
   const icons={house:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>',business:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h10v17M14 9h6v12M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M2 21h20"/></svg>',mlo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 10-9 10L3 12 12 2Z M12 7v10M7 12h10"/></svg>',labels:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6l10 10 8-8L11 3H5a2 2 0 0 0-2 2Z M7.5 7.5h.01"/></svg>'};
@@ -119,7 +119,7 @@ function addMapFilterControl(){
   items.forEach(([key,label])=>{
    const button=L.DomUtil.create("button","kcc-map-filter-button",wrap);
    button.type="button";button.dataset.filter=key;button.title=label;button.setAttribute("aria-label",label);
-   button.innerHTML=icons[key];button.setAttribute("aria-pressed","true");
+   button.innerHTML=icons[key];const initiallyActive=key==="labels"?labelsVisible:visibleTypes.has(key);button.classList.toggle("active",initiallyActive);button.setAttribute("aria-pressed",String(initiallyActive));
    L.DomEvent.on(button,"click",e=>{
     L.DomEvent.stopPropagation(e);
     if(key==="labels")labelsVisible=!labelsVisible;
