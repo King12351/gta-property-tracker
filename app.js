@@ -15,6 +15,7 @@ async function init(){
  catch(err){byId("connection").textContent="Map failed to initialize: "+err.message;return;}
  map.on("zoomend",()=>markers.forEach(marker=>marker.setRadius(markerRadius())));
  const legendControl=L.control({position:"topleft"});legendControl.onAdd=()=>{const wrap=L.DomUtil.create("div","leaflet-bar kcc-legend-control");const button=L.DomUtil.create("a","",wrap);button.href="#";button.id="legendButton";button.title="Open marker legend";button.setAttribute("role","button");button.setAttribute("aria-label","Open marker legend");button.textContent="Legend";L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,"click",e=>{L.DomEvent.preventDefault(e);openLegend();});return wrap;};legendControl.addTo(map);
+ addMapFilterControl();
  map.on("click",e=>{
   if(!isEditor)return;
   if(moveMode&&moveProperty){moveSelectedProperty(e.latlng);return;}
@@ -26,9 +27,6 @@ async function init(){
  byId("favoritesTab").onclick=()=>{showFavorites=true;updateDirectoryTabs();currentPage=1;render();};
  byId("clearFilters").onclick=()=>{byId("search").value="";byId("typeFilter").value="all";byId("activityFilter").value="all";showFavorites=false;updateDirectoryTabs();currentPage=1;render();};
  updateDirectoryTabs();
- const typeButtons={showHouses:"house",showBusinesses:"business",showMlo:"mlo"};
- Object.entries(typeButtons).forEach(([id,type])=>{const button=byId(id);button.addEventListener("click",()=>{if(visibleTypes.has(type))visibleTypes.delete(type);else visibleTypes.add(type);button.classList.toggle("active",visibleTypes.has(type));applyMapFilters();});});
- byId("showLabels").addEventListener("click",()=>{labelsVisible=!labelsVisible;byId("showLabels").classList.toggle("active",labelsVisible);applyMapFilters();});
  byId("resetMap").addEventListener("click",()=>{map.setView([0,0],2);map.invalidateSize();byId("connection").textContent="Map view reset.";});
  byId("closeDetails").onclick=()=>byId("detailsDialog").close();byId("closeDetailsBottom").onclick=()=>byId("detailsDialog").close();
  byId("editDetail").onclick=()=>{if(detailProperty&&isEditor){byId("detailsDialog").close();openProperty(detailProperty);}};
@@ -106,11 +104,46 @@ function locateProperty(p){
  if(!p||p.lat==null||p.lng==null){alert("This property does not have map coordinates yet.");return;}
  const type=String(p.type||"").toLowerCase();
  const group=type.includes("house")?"house":type.includes("business")?"business":(type.includes("mlo")||type.includes("import"))?"mlo":null;
- if(group&&!visibleTypes.has(group)){visibleTypes.add(group);const btn=byId(group==="house"?"showHouses":group==="business"?"showBusinesses":"showMlo");if(btn)btn.classList.add("active");applyMapFilters();}
+ if(group&&!visibleTypes.has(group)){visibleTypes.add(group);applyMapFilters();}
  byId("detailsDialog").open&&byId("detailsDialog").close();
  map.flyTo([Number(p.lat),Number(p.lng)],Math.max(map.getZoom(),4.5),{animate:true,duration:1.15});
  const marker=markers.find(m=>m._propertyId===String(p.id));
  if(marker){setTimeout(()=>{if(map.hasLayer(marker)){marker.openTooltip();setTimeout(()=>marker.closeTooltip(),2600);}},500);}
+}
+function addMapFilterControl(){
+ const control=L.control({position:"topright"});
+ control.onAdd=()=>{
+  const wrap=L.DomUtil.create("div","kcc-map-filter-control");
+  const icons={house:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>',business:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h10v17M14 9h6v12M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M2 21h20"/></svg>',mlo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 10-9 10L3 12 12 2Z M12 7v10M7 12h10"/></svg>',labels:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6l10 10 8-8L11 3H5a2 2 0 0 0-2 2Z M7.5 7.5h.01"/></svg>'};
+  const items=[["house","Houses"],["business","Businesses"],["mlo","MLO"],["labels","Labels"]];
+  items.forEach(([key,label])=>{
+   const button=L.DomUtil.create("button","kcc-map-filter-button",wrap);
+   button.type="button";button.dataset.filter=key;button.title=label;button.setAttribute("aria-label",label);
+   button.innerHTML=icons[key];button.setAttribute("aria-pressed","true");
+   L.DomEvent.on(button,"click",e=>{
+    L.DomEvent.stopPropagation(e);
+    if(key==="labels")labelsVisible=!labelsVisible;
+    else if(visibleTypes.has(key))visibleTypes.delete(key);
+    else visibleTypes.add(key);
+    applyMapFilters();
+   });
+  });
+  L.DomEvent.disableClickPropagation(wrap);
+  L.DomEvent.disableScrollPropagation(wrap);
+  return wrap;
+ };
+ control.addTo(map);
+}
+function updateMapFilterControl(){
+ document.querySelectorAll(".kcc-map-filter-button").forEach(button=>{
+  const key=button.dataset.filter;
+  const active=key==="labels"?labelsVisible:visibleTypes.has(key);
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+  const label=key==="mlo"?"MLO":key[0].toUpperCase()+key.slice(1);
+  button.title=(active?"Hide ":"Show ")+label;
+  button.setAttribute("aria-label",(active?"Hide ":"Show ")+label);
+ });
 }
 function applyMapFilters(){
  if(!map)return;
@@ -126,9 +159,7 @@ function applyMapFilters(){
   if(labelsVisible&&!map.hasLayer(marker))marker.addTo(map);
   if(!labelsVisible&&map.hasLayer(marker))map.removeLayer(marker);
  });
- const visible=[...visibleTypes].map(x=>x==="mlo"?"MLO":x[0].toUpperCase()+x.slice(1));
- const parts=[visible.length?visible.join(", "):"No property types",labelsVisible?"labels on":"labels off"];
- const status=byId("mapControlStatus");if(status)status.textContent=parts.join(" · ");
+ updateMapFilterControl();
 }
 function drawLabels(){
  if(!map)return;labelMarkers.forEach(m=>map.removeLayer(m));labelMarkers=[];
