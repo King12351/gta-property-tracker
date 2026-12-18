@@ -443,3 +443,20 @@ body:not(.editor-mode) .admin-only{display:none!important;}
  .pagination{margin-top:10px!important;padding-top:8px!important}
 }
 @media(min-width:821px) and (max-width:1150px){#list{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+
+
+/* Compact desktop directory header and search controls */
+@media(min-width:901px){
+ #propertyDirectory{padding:14px 18px!important}
+ .directory-heading{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;margin:0 0 9px!important}
+ .directory-heading>div:first-child{flex:0 0 auto!important;min-width:190px!important}
+ .directory-heading h2{font-size:18px!important;line-height:1.2!important;margin:0!important}
+ .directory-subtitle{font-size:10px!important;line-height:1.3!important;margin:3px 0 0!important}
+ .directory-tools{display:flex!important;flex:1 1 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;width:auto!important;min-width:0!important}
+ #search{display:block!important;flex:0 1 230px!important;width:230px!important;min-width:160px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:7px 10px!important;margin:0!important;font-size:11px!important;line-height:20px!important}
+ .advanced-filters{display:grid!important;grid-template-columns:115px 125px auto!important;gap:7px!important;align-items:end!important;flex:0 0 auto!important}
+ .advanced-filters label{font-size:8px!important;gap:3px!important;letter-spacing:.7px!important}
+ .advanced-filters select{height:36px!important;min-height:36px!important;padding:6px 8px!important;font-size:10px!important}
+ .advanced-filters #clearFilters{height:36px!important;min-height:36px!important;padding:6px 10px!important;font-size:10px!important}
+ .directory-tabs{margin:0 0 9px!important;padding-bottom:7px!important}
+}
