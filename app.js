@@ -161,8 +161,8 @@ function renderMarkerClusters(){
  groups.forEach(group=>{
   if(group.points.length===1){group.points[0].marker.addTo(map);return;}
   const bounds=L.latLngBounds(group.points.map(p=>p.marker.getLatLng()));
-  const cluster=L.circleMarker(bounds.getCenter(),{radius:markerRadius()+1,color:"#e2a4ff",weight:1.5,fillColor:"#7b16ad",fillOpacity:.98});
-  cluster.bindTooltip(String(group.points.length),{permanent:true,direction:"center",className:"kcc-cluster-count",opacity:1});
+  const diameter=Math.max(12,Math.round((markerRadius()+1)*2+4));
+  const cluster=L.marker(bounds.getCenter(),{icon:L.divIcon({className:"kcc-marker-cluster-wrap",html:'<span class="kcc-marker-cluster" style="width:'+diameter+'px;height:'+diameter+'px"><span>'+group.points.length+'</span></span>',iconSize:[diameter,diameter],iconAnchor:[diameter/2,diameter/2]})});
   cluster.on("click",e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);const nextZoom=Math.min(5,Math.max(map.getZoom()+1,map.getBoundsZoom(bounds)));if(nextZoom>map.getZoom())map.flyToBounds(bounds,{maxZoom:nextZoom,padding:[28,28],duration:.5});else cluster.openTooltip();});
   cluster.addTo(map);clusterMarkers.push(cluster);
  });
