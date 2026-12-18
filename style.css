@@ -262,3 +262,13 @@ main{display:block;height:auto;min-height:calc(100vh - 124px);padding:18px clamp
 
 .map-control-status{margin-left:6px;color:#a99bb3;font-size:10px;letter-spacing:.2px}
 .map-toolbar button{position:relative;z-index:2;pointer-events:auto}
+
+/* Property screenshot previews */
+.details-screenshot{margin-top:12px;padding:13px;border:1px solid #34263e;border-radius:10px;background:#100e15}
+.details-screenshot>span{display:block;color:#a99bb3;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.details-screenshot img{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:8px;background:#08080c}
+.remove-shot{display:flex;align-items:center;gap:7px;margin-top:8px;color:#e2d9e8;font-size:12px}
+.remove-shot input{width:auto;margin:0}
+#screenshot{padding:8px;font-size:12px}
+dialog label small{display:block;margin-top:5px;color:#a99bb3;font-weight:400;line-height:1.4}
+.leaflet-tooltip img{max-width:170px}
