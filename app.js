@@ -72,7 +72,7 @@ function render(){
  byId("favoriteCount").textContent=favorites.size?"("+favorites.size+")":"";const counts={total:properties.length,owned:0,available:0,pending:0,business:0};
  properties.forEach(p=>{if(counts[p.status]!=null)counts[p.status]++;if(String(p.type).toLowerCase()==="business")counts.business++;});
  byId("statTotal").textContent=counts.total;byId("statOwned").textContent=counts.owned;byId("statAvailable").textContent=counts.available;byId("statPending").textContent=counts.pending;byId("statBusiness").textContent=counts.business;
- const pageSize=10,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
+ const pageSize=window.matchMedia("(min-width: 821px)").matches?20:10,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
  const pageItems=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);list.innerHTML="";
  pageItems.forEach(p=>{let div=document.createElement("article");div.className="item property-card "+p.status;
  const image=p.screenshot_url?'<img class="property-thumb" src="'+esc(p.screenshot_url)+'" alt="">':'<div class="property-thumb property-placeholder">♛</div>';
