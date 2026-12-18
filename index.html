@@ -20,34 +20,36 @@
 </header>
 <p id="connection">Connecting to cloud storage…</p>
 <main>
-  <aside>
-    <select id="status">
-      <option value="all">All statuses</option>
-      <option value="owned">Owned</option>
-      <option value="available">Available</option>
-      <option value="pending">Pending</option>
-    </select>
-    <div id="list"></div>
-    <p>Status: <span class="owned">Owned</span> / <span class="available">Available</span> / <span class="pending">Pending</span></p>
-  </aside>
-  <section id="mapSection">
-    <div id="map"></div>
-    <div class="map-footer">
-      <input id="search" type="search" placeholder="Search properties or owners…" aria-label="Search properties or owners">
-      <p class="mapnote">Hover over a marker for a quick preview. Admins can move markers in Move Marker mode.</p>
+  <div class="map-layout">
+    <aside class="kcc-brand-panel" aria-label="Kings Car Club branding">
+      <div class="brand-crest"><span class="crest-crown">♛</span><span class="crest-rule"></span><strong>KCC</strong><small>KINGS CAR CLUB</small></div>
+      <div class="brand-copy"><h2>ONE FAMILY.<br>ONE STANDARD.</h2><p>Ownership • Unity • Respect</p></div>
+      <div class="brand-mark">EST. KCC</div>
+    </aside>
+    <section id="mapSection">
+      <div id="map"></div>
+      <div class="map-footer">
+        <input id="search" type="search" placeholder="Search properties or owners…" aria-label="Search properties or owners">
+        <p class="mapnote">Hover over a marker for a quick preview. Admins can move markers in Move Marker mode.</p>
+      </div>
+    </section>
+  </div>
+  <section id="propertyDirectory">
+    <div class="directory-heading"><div><p class="eyebrow">KCC PROPERTY DATABASE</p><h2>Property Directory</h2><p class="directory-subtitle">Browse and filter tracked locations across the city.</p></div>
+      <label class="status-filter">FILTER STATUS<select id="status"><option value="all">All statuses</option><option value="owned">Owned</option><option value="available">Available</option><option value="pending">Pending</option></select></label>
     </div>
+    <div id="list"></div>
+    <p class="directory-status">Status: <span class="owned">Owned</span> / <span class="available">Available</span> / <span class="pending">Pending</span></p>
   </section>
 </main>
 <dialog id="adminDialog">
-  <form id="loginForm">
-    <h2>Admin Login</h2><p>Enter the shared admin password to edit the map.</p>
+  <form id="loginForm"><h2>Admin Login</h2><p>Enter the shared admin password to edit the map.</p>
     <label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label>
     <button type="submit">Unlock Editing</button><button type="button" id="cancelLogin">Cancel</button>
   </form>
 </dialog>
 <dialog id="propertyDialog">
-  <form id="form">
-    <h2>Property details</h2><input id="id" type="hidden">
+  <form id="form"><h2>Property details</h2><input id="id" type="hidden">
     <label>Name / address<input id="name" required></label>
     <label>Type<select id="type"><option>House</option><option>Business</option><option>MLO</option></select></label>
     <label>Status<select id="statusSelect"><option value="available">Available</option><option value="owned">Owned</option><option value="pending">Pending</option></select></label>
@@ -59,10 +61,8 @@
 </dialog>
 <dialog id="legendDialog">
   <div class="legend-head"><h2>Marker Color Legend</h2><button type="button" id="closeLegend">Close</button></div>
-  <p class="legend-help">Descriptions explain what each marker color means.</p>
-  <div id="legendRows"></div>
-  <form id="legendForm">
-    <h3 id="legendFormTitle">Add legend item</h3><input id="legendId" type="hidden">
+  <p class="legend-help">Descriptions explain what each marker color means.</p><div id="legendRows"></div>
+  <form id="legendForm"><h3 id="legendFormTitle">Add legend item</h3><input id="legendId" type="hidden">
     <label>Color<select id="legendColor"><option value="#ef5350">Red</option><option value="#ff8a00">Orange</option><option value="#e7b644">Yellow</option><option value="#48bd70">Green</option><option value="#00bcd4">Cyan</option><option value="#3988ff">Blue</option><option value="#9b59ff">Purple</option><option value="#ff55aa">Pink</option><option value="#ffffff">White</option><option value="#888888">Gray</option></select></label>
     <label>Meaning / description<input id="legendDescription" maxlength="100" placeholder="e.g. Available for purchase" required></label>
     <div class="buttons"><button type="button" id="resetLegendForm">Clear</button><button type="submit" id="saveLegend">Save Legend Item</button></div>
