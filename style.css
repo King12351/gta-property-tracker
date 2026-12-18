@@ -376,3 +376,13 @@ body:not(.editor-mode) .admin-only{display:none!important;}
 .kcc-map-filter-button{background:#17121e!important;color:#82748d!important;border:1px solid #493653!important;opacity:.72}
 .kcc-map-filter-button.active{background:linear-gradient(135deg,#6d168d,#321044)!important;border:1px solid #e0a1ff!important;color:#fff!important;opacity:1;box-shadow:0 0 0 1px #b000ff66,0 0 16px #b000ff99,0 3px 12px #000b!important}
 .kcc-map-filter-button.active svg{filter:drop-shadow(0 0 4px #e6b5ff)}
+
+
+/* Make map layer states unmistakable with explicit ON/OFF labels */
+.kcc-map-filter-button{width:44px!important;height:47px!important;min-height:47px!important;flex-direction:column!important;gap:2px!important;padding:4px 3px!important;border-radius:9px!important;background:#100e14!important;color:#756b7d!important;border:1px solid #493653!important;opacity:1!important;box-shadow:0 2px 8px #000b!important}
+.kcc-map-filter-button svg{width:17px!important;height:17px!important;flex:none!important;filter:none!important}
+.kcc-map-filter-button .filter-state{display:block;font-size:8px!important;line-height:9px!important;font-weight:900!important;letter-spacing:.8px!important;color:#95899c!important}
+.kcc-map-filter-button.active{background:linear-gradient(145deg,#8d20b4,#4b1164)!important;border:1px solid #edc2ff!important;color:#fff!important;opacity:1!important;box-shadow:0 0 0 1px #b000ff88,0 0 18px #b000ffcc,0 3px 12px #000b!important}
+.kcc-map-filter-button.active .filter-state{color:#fff!important;text-shadow:0 0 7px #fff,0 0 10px #e4aaff!important}
+.kcc-map-filter-button:not(.active) .filter-state{color:#a99caf!important}
+@media(max-width:600px){.kcc-map-filter-button{width:42px!important;height:45px!important;min-height:45px!important}}
