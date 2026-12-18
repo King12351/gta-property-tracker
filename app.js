@@ -4,7 +4,7 @@ const ADMIN_PASSWORD="king";
 const ADMIN_KEY="gtaTrackerAdmin";
 const adminRoute=/\/admin\/?$/.test(window.location.pathname);
 let db=null;try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){console.error(e);}
-let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[];
+let isEditor=sessionStorage.getItem(ADMIN_KEY)==="yes",properties=[],labels=[],map,markers=[],labelMarkers=[],labelMode=false,moveMode=false,moveProperty=null,cloudReady=false,legendItems=[],currentPage=1;
 function byId(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function statusColor(p){return p.marker_color||({owned:"#ef5350",available:"#48bd70",pending:"#e7b644"}[p.status]||"#888888");}
@@ -18,7 +18,7 @@ async function init(){
   if(labelMode){let txt=prompt("Label text");if(txt)addLabel({id:"label"+Date.now(),text:txt,lat:e.latlng.lat,lng:e.latlng.lng});return;}
   openProperty(null,e.latlng);
  });
- byId("search").oninput=render;byId("status").onchange=render;
+ byId("search").oninput=()=>{currentPage=1;render();};byId("status").onchange=()=>{currentPage=1;render();};
  byId("admin").onclick=()=>{if(isEditor){logout();return;}if(adminRoute)byId("adminDialog").showModal();else window.location.href="admin/";};
  byId("logout").onclick=logout;
  byId("labelMode").onclick=()=>{if(!isEditor)return;labelMode=!labelMode;moveMode=false;moveProperty=null;refreshModes();};
@@ -54,9 +54,23 @@ function resetLegendForm(){byId("legendForm").reset();byId("legendId").value="";
 async function saveLegendItem(e){e.preventDefault();if(!isEditor)return;let id=byId("legendId").value||"legend-"+Date.now(),item={id,color:byId("legendColor").value,description:byId("legendDescription").value.trim()};let r=await db.from("map_legend").upsert(item);if(r.error){byId("legendNotice").textContent="Save failed: "+r.error.message;return;}const ix=legendItems.findIndex(x=>x.id===id);if(ix>=0)legendItems[ix]=item;else legendItems.push(item);resetLegendForm();renderLegend();byId("legendNotice").textContent="Legend saved."}
 async function deleteLegendItem(id){if(!isEditor||!confirm("Delete this legend entry?"))return;let r=await db.from("map_legend").delete().eq("id",id);if(r.error){byId("legendNotice").textContent=r.error.message;return;}legendItems=legendItems.filter(x=>x.id!==id);renderLegend();}
 function render(){
- if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");list.innerHTML="";
- properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter)).forEach(p=>{
+ if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];let q=byId("search").value.toLowerCase(),filter=byId("status").value,list=byId("list");
+ const filtered=properties.filter(p=>(!q||[p.name,p.owner,p.notes].join(" ").toLowerCase().includes(q))&&(filter==="all"||p.status===filter));
+ const pageSize=10,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
+ const pageItems=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
+ list.innerHTML="";
+ pageItems.forEach(p=>{
   let div=document.createElement("div");div.className="item "+p.status;div.innerHTML="<b>"+esc(p.name)+"</b><br><small>"+esc(p.type)+" · "+esc(p.status)+" · "+esc(p.owner||"Unassigned")+" · Activity: "+esc(p.activity_status||"unknown")+"</small>";div.onclick=()=>openProperty(p);list.appendChild(div);
+ });
+ const pagination=byId("pagination");pagination.innerHTML="";
+ if(filtered.length){const summary=document.createElement("span");summary.className="page-summary";summary.textContent="Showing "+((currentPage-1)*pageSize+1)+"–"+Math.min(currentPage*pageSize,filtered.length)+" of "+filtered.length;pagination.appendChild(summary);}
+ const controls=document.createElement("div");controls.className="page-controls";
+ const addPageButton=(label,page,disabled,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("current-page");b.onclick=()=>{currentPage=page;render();};controls.appendChild(b);};
+ addPageButton("Previous",currentPage-1,currentPage===1);
+ for(let n=1;n<=totalPages;n++)addPageButton(String(n),n,false,n===currentPage);
+ addPageButton("Next",currentPage+1,currentPage===totalPages);
+ pagination.appendChild(controls);
+ properties.forEach(p=>{
   if(p.lat!=null&&p.lng!=null){let color=statusColor(p);let marker=L.circleMarker([p.lat,p.lng],{radius:9,color:color,fillColor:color,fillOpacity:.95,weight:2}).addTo(map);
    let legendMeaning=legendItems.find(x=>x.color.toLowerCase()===color.toLowerCase());marker.bindTooltip("<b>"+esc(p.name)+"</b><br>"+esc(p.type)+" · "+esc(p.status)+"<br>Activity: "+esc(p.activity_status||"unknown")+"<br>Owner: "+esc(p.owner||"Unassigned")+(legendMeaning?"<br>"+esc(legendMeaning.description):""),{direction:"top",offset:[0,-8],sticky:true});
    marker.bindPopup("<b>"+esc(p.name)+"</b><br>Activity: "+esc(p.activity_status||"unknown")+"<br>"+esc(p.owner||"Unassigned"));
